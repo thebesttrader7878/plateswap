@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: plateswap
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "24.24.0"
+      - key: DAILY_SPEND_CAP_USD
+        value: "10"
+      - key: META_CONCURRENCY
+        value: "4"
+      - key: META_MUSE_API_KEY
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
