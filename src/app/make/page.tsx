@@ -2,6 +2,7 @@
 
 import { HookVideo } from "@/components/HookVideo";
 import { Suspense, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Check, X, Upload, Film, Image as ImageIcon, CircleHelp, Loader2 } from "lucide-react";
 import { AppShell } from "@/components/AppHeader";
@@ -10,7 +11,7 @@ import { DraftCard } from "@/components/DraftCard";
 import { Onboarding } from "@/components/Onboarding";
 import { InspireRow } from "@/components/InspireRow";
 
-type Me = { demoMode: boolean; remaining: number; allowance: number; used?: number; resetsOn?: string };
+type Me = { demoMode: boolean; remaining: number; allowance: number; used?: number; freeReelUsed?: boolean; blockedBy?: string | null };
 
 type DraftSlot = { id: string; url: string; durationSeconds: number | null } | null;
 
@@ -97,6 +98,7 @@ function MakeFlow() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
+  const [paywallOpen, setPaywallOpen] = useState(false);
   const [draftReady, setDraftReady] = useState(false);
   const [hasDraft, setHasDraft] = useState(false);
   const [resumed, setResumed] = useState(false);
@@ -285,6 +287,10 @@ function MakeFlow() {
   }
 
   async function makeReel() {
+    if (me && me.remaining <= 0) {
+      setPaywallOpen(true);
+      return;
+    }
     setBusy(true);
     setError("");
     const response = await fetch("/api/reels", {
@@ -298,8 +304,13 @@ function MakeFlow() {
         rightsConfirmed: rights,
       }),
     });
-    const data = (await response.json().catch(() => ({}))) as { id?: string; error?: string };
+    const data = (await response.json().catch(() => ({}))) as { id?: string; error?: string; paywall?: boolean };
     setBusy(false);
+    if (response.status === 402 || data.paywall) {
+      setMe((current) => (current ? { ...current, remaining: 0, freeReelUsed: true } : current));
+      setPaywallOpen(true);
+      return;
+    }
     if (!response.ok || !data.id) {
       setError(data.error || "Could not start that reel.");
       return;
@@ -399,11 +410,7 @@ function MakeFlow() {
       <div className="step-meta">
         <span>Step {step} of 3</span>
         <span>
-          {me
-            ? `${me.remaining} of ${me.allowance} free reel${me.allowance === 1 ? "" : "s"} left this month${
-                me.resetsOn ? `, resets ${new Date(me.resetsOn + "T00:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}` : ""
-              }`
-            : ""}
+          {me ? (me.remaining > 0 ? "1 free reel" : "Your free reel is used") : ""}
         </span>
       </div>
       <div className="steps" aria-hidden="true">
@@ -617,6 +624,36 @@ function MakeFlow() {
           </button>
         ) : null}
       </div>
+
+      <Sheet open={paywallOpen} title="Your free reel is used" onClose={() => setPaywallOpen(false)}>
+        <div className="paywall">
+          <p className="t2">Every account includes 1 free reel. To make more reels, choose a plan.</p>
+          <div className="paywall-plans">
+          {[
+            { name: "Starter", price: "$19/mo", reels: "10 reels a month" },
+            { name: "Pro", price: "$39/mo", reels: "25 reels a month", popular: true },
+            { name: "Max", price: "$79/mo", reels: "60 reels a month" },
+          ].map((p) => (
+            <div className="paywall-plan" key={p.name}>
+              <div>
+                <strong>{p.name}</strong>{p.popular ? <span className="pill accent" style={{ marginLeft: 8 }}>Most popular</span> : null}
+                <div className="muted small">{p.price} · {p.reels}</div>
+              </div>
+              <Link className={`btn sm${p.popular ? "" : " secondary"}`} href="/plan">See {p.name}</Link>
+            </div>
+          ))}
+          <div className="paywall-plan">
+            <div>
+              <strong>Business</strong>
+              <div className="muted small">Custom pricing for teams and multiple locations</div>
+            </div>
+            <Link className="btn secondary sm" href="/plan">Contact us</Link>
+          </div>
+        </div>
+        <p className="muted small paywall-note">Pick a plan to keep making reels.</p>
+          <button className="btn secondary" onClick={() => setPaywallOpen(false)}>Not now</button>
+        </div>
+      </Sheet>
 
       <Sheet open={guideOpen} title="How to get the best reel" onClose={() => setGuideOpen(false)}>
         <p className="t2 small">PlateSwap takes three files. Each one controls a different part of the result.</p>

@@ -5,7 +5,16 @@ import { assertSameOriginMutation, friendlyError, json, requestOrigin } from "@/
 import { newId } from "@/lib/ids";
 import { tickQueue } from "@/lib/queue";
 import { signedFilePath } from "@/lib/signed-urls";
-import { allowanceFor } from "@/lib/usage";
+import {
+  deviceCookie,
+  freeStatus,
+  ipHashFor,
+  newDeviceId,
+  readDeviceId,
+  recordFreeClaim,
+  withFreeLock,
+} from "@/lib/free-limit";
+import { usageFor } from "@/lib/usage";
 import { clampDuration } from "@/lib/video";
 
 export const dynamic = "force-dynamic";
@@ -93,29 +102,50 @@ export async function POST(request: Request) {
   if (!video || video.kind !== "video" || !dish || dish.kind !== "dish" || !background || background.kind !== "background") {
     return friendlyError("Please add the clip and both photos again.");
   }
-  const allowance = await allowanceFor(user.id);
-  if (allowance.remaining <= 0) {
-    return friendlyError("You have used this month's free reels.", 402);
+  const deviceId = readDeviceId(request) ?? newDeviceId();
+  const ipHash = await ipHashFor(request);
+  const started = await withFreeLock(async () => {
+    const free = await usageFor(user.id, deviceId, ipHash);
+    if (free.remaining <= 0) return { blocked: free.plan };
+    const reelId = newId();
+    await sql(
+      `insert into reels (
+        id, user_id, status, note, duration_seconds, video_file_id, dish_file_id, background_file_id,
+        submission_key, public_origin
+      ) values ($1, $2, 'queued', $3, $4, $5, $6, $7, $8, $9)`,
+      [
+        reelId,
+        user.id,
+        body.note?.trim() || null,
+        clampDuration(video.duration_seconds ?? 8),
+        video.id,
+        dish.id,
+        background.id,
+        newId(),
+        requestOrigin(request),
+      ],
+    );
+    if (free.plan === "free") await recordFreeClaim(reelId, user.id, deviceId, ipHash);
+    return { id: reelId };
+  });
+  if (!started || "blocked" in started) {
+    const paid = started && started.blocked !== "free";
+    const blocked = json(
+      {
+        error: paid
+          ? "You have used this month's reels. Upgrade to make more."
+          : "Your free reel is used. Choose a plan to make more reels.",
+        paywall: true,
+      },
+      402,
+    );
+    blocked.headers.append("set-cookie", deviceCookie(deviceId));
+    return blocked;
   }
-  const id = newId();
-  await sql(
-    `insert into reels (
-      id, user_id, status, note, duration_seconds, video_file_id, dish_file_id, background_file_id,
-      submission_key, public_origin
-    ) values ($1, $2, 'queued', $3, $4, $5, $6, $7, $8, $9)`,
-    [
-      id,
-      user.id,
-      body.note?.trim() || null,
-      clampDuration(video.duration_seconds ?? 8),
-      video.id,
-      dish.id,
-      background.id,
-      newId(),
-      requestOrigin(request),
-    ],
-  );
+  const id = started.id;
   await sql("delete from reel_drafts where user_id = $1", [user.id]);
   await tickQueue();
-  return json({ id });
+  const response = json({ id });
+  response.headers.append("set-cookie", deviceCookie(deviceId));
+  return response;
 }

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { AppShell } from "@/components/AppHeader";
 
 type UserRow = { id: string; email: string; monthly_allowance: number; used: number };
+type Inquiry = { id: string; name: string; business: string; email: string; reels_per_month: string | null; note: string | null; created_at: string };
 type Template = { id: string; title: string; hidden: boolean; likes: number; author: { name: string } };
 
 export default function AdminPage() {
@@ -12,6 +13,7 @@ export default function AdminPage() {
   const [users, setUsers] = useState<UserRow[]>([]);
   const [templates, setTemplates] = useState<Template[]>([]);
   const [saved, setSaved] = useState("");
+  const [inquiries, setInquiries] = useState<Inquiry[]>([]);
 
   async function loadTemplates() {
     const response = await fetch("/api/admin/templates");
@@ -37,6 +39,8 @@ export default function AdminPage() {
       const data = await response.json();
       setUsers(data.users ?? []);
       await loadTemplates();
+      const inq = await fetch("/api/admin/inquiries");
+      if (inq.ok) setInquiries(((await inq.json()) as { inquiries: Inquiry[] }).inquiries ?? []);
     });
   }, [router]);
 
@@ -86,6 +90,25 @@ export default function AdminPage() {
                       {saved === user.id ? <span className="small" style={{ color: "var(--good)" }}>Saved</span> : null}
                     </form>
                   </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="panel" style={{ marginTop: 12 }} id="business-inquiries">
+        <h2>Business inquiries</h2>
+        {inquiries.length === 0 ? <p className="muted small" style={{ marginTop: 8 }}>No inquiries yet.</p> : null}
+        <div className="table-wrap">
+          <table className="table">
+            <tbody>
+              {inquiries.map((q) => (
+                <tr key={q.id}>
+                  <td><strong>{q.business}</strong><div className="muted small">{q.name}</div></td>
+                  <td><a href={`mailto:${q.email}`}>{q.email}</a></td>
+                  <td className="muted">{q.reels_per_month ? `${q.reels_per_month} reels/mo` : ""}</td>
+                  <td className="muted small">{q.note ?? ""}</td>
                 </tr>
               ))}
             </tbody>

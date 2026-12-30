@@ -672,3 +672,27 @@ h2 { font-weight: 650; }
 .ba-track::-webkit-scrollbar { display: none; }
 .ba-slide { flex: 0 0 100%; min-width: 0; scroll-snap-align: center; scroll-snap-stop: always; }
 .ba-slide .ba { width: 100%; }
+
+/* How it works: real examples */
+.how .th { position: relative; }
+.how .reel-badge {
+  position: absolute; left: 6px; bottom: 6px;
+  padding: 2px 7px; border-radius: 999px;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.02em;
+  color: #fff; background: rgba(0, 0, 0, 0.55);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  line-height: 1.4;
+}
+@media (min-width: 860px) {
+  .how .th { aspect-ratio: 4 / 5; }
+  .how .reel-badge { left: 10px; bottom: 10px; font-size: 12px; padding: 3px 10px; }
+}
+
+/* Paywall */
+.paywall { display: grid; gap: 14px; }
+.paywall-plans { display: grid; gap: 10px; }
+.paywall-plan { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #fff; border-radius: 16px; padding: 14px; box-shadow: var(--shadow); }
+.paywall-plan .btn { width: auto; flex: none; min-height: 38px; padding: 0 14px; font-size: 14px; }
+.paywall-note { text-align: center; margin: 0; }
+.inquiry-form { display: grid; gap: 10px; }
+.inquiry-form textarea.input { resize: vertical; padding: 10px 12px; }

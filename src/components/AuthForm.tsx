@@ -34,7 +34,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
     <form onSubmit={submit} className="panel">
       <h1>{mode === "signup" ? "Create your account" : "Sign in"}</h1>
       <p className="muted" style={{ margin: "6px 0 18px" }}>
-        {mode === "signup" ? "Start free with 3 reels a month." : "Welcome back."}
+        {mode === "signup" ? "Start free with 1 free reel." : "Welcome back."}
       </p>
       <label className="field">
         Email
@@ -58,7 +58,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
       </button>
       {mode === "signup" ? (
         <ul className="auth-points">
-          <li><Check size={16} /> 3 free reels every month</li>
+          <li><Check size={16} /> 1 free reel to start</li>
           <li><Check size={16} /> No card needed</li>
           <li><Check size={16} /> Your reels stay private unless you share them</li>
         </ul>
