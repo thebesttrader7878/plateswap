@@ -1,5 +1,7 @@
 "use client";
 
+
+import { HookPhoto, HookVideo } from "@/components/HookVideo";
 import { useEffect, useRef, useState } from "react";
 
 const CARDS = [
@@ -59,8 +61,8 @@ export function Onboarding() {
       >
         <div className="onboard-card">
           <div className="onboard-art pair">
-            <div className="m"><img src="/examples/example-dish.jpg" alt="Example dish photo" /><span className="lbl">Your dish</span></div>
-            <div className="m"><video src="/sample-reel.mp4" poster="/examples/example-after-reel.jpg" muted loop playsInline autoPlay /><span className="lbl">The reel</span></div>
+            <div className="m"><HookPhoto alt="Photo of a sliced sausage pizza" /><span className="lbl">Your dish</span></div>
+            <div className="m"><HookVideo /><span className="lbl">The reel</span></div>
           </div>
           <h2>{CARDS[0].title}</h2>
           <p>{CARDS[0].text}</p>
@@ -77,7 +79,7 @@ export function Onboarding() {
         <div className="onboard-card">
           <div className="onboard-art pair">
             <div className="m"><img src="/examples/example-background.jpg" alt="Example place photo" /><span className="lbl">Place</span></div>
-            <div className="m"><video src="/sample-reel.mp4" poster="/examples/example-after-reel.jpg" muted loop playsInline autoPlay /><span className="lbl">Result</span></div>
+            <div className="m"><HookVideo example={1} lazy /><span className="lbl">Result</span></div>
           </div>
           <h2>{CARDS[2].title}</h2>
           <p>{CARDS[2].text}</p>

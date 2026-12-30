@@ -1,5 +1,6 @@
 "use client";
 
+import { HookVideo } from "@/components/HookVideo";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Check, X, Upload, Film, Image as ImageIcon, CircleHelp, Loader2 } from "lucide-react";
@@ -585,11 +586,11 @@ function MakeFlow() {
             </div>
             <div className="result-out">
               <div className="m">
-                <video src="/sample-reel.mp4" poster="/examples/example-after-reel.jpg" muted loop playsInline autoPlay />
+                <HookVideo />
               </div>
               <div>
                 <span className="pill">Example result</span>
-                <p className="small t2" style={{ marginTop: 6 }}>A sample reel made with PlateSwap. Your result uses your own clip, dish, and place.</p>
+                <p className="small t2" style={{ marginTop: 6 }}>Made with PlateSwap from a photo of this sausage pizza, a real example from the owner&apos;s own restaurant. Your result uses your own clip, dish, and place.</p>
               </div>
             </div>
           </div>

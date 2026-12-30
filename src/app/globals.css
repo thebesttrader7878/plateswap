@@ -648,3 +648,27 @@ h2 { font-weight: 650; }
 .ready-actions { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .ready-actions .btn { min-width: 0; padding-left: 10px; padding-right: 10px; }
 .draft-card .muted.small { white-space: nowrap; font-size: 12px; }
+
+/* Owner's real example (hook) */
+.ba picture, .onboard-art picture { display: block; width: 100%; height: 100%; }
+.ba-wrap { width: 100%; max-width: 560px; }
+.ba-wrap .ba { max-width: none; }
+.ba figure { position: relative; }
+.ba-credit { margin: 0 0 12px; text-align: center; font-size: 13px; color: var(--text-2); }
+.sound-btn {
+  position: absolute; right: 8px; bottom: 8px; width: 36px; height: 36px; border-radius: 50%;
+  border: 0; background: rgba(0,0,0,0.6); color: #fff; display: grid; place-items: center; cursor: pointer;
+  transition: transform 0.15s ease-out;
+}
+.sound-btn::after { content: ""; position: absolute; inset: -4px; }
+.sound-btn:active { transform: scale(0.97); }
+.result-out .m { position: relative; }
+@media (min-width: 960px) { .ba-wrap { max-width: 640px; } }
+.seg-ctl { display: flex; width: max-content; margin: 0 auto 12px; padding: 2px; border-radius: 10px; background: #e3e3e8; }
+.seg-ctl button { min-height: 32px; padding: 0 16px; border: 0; border-radius: 8px; background: transparent; color: var(--text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: background 0.2s ease-out, transform 0.15s ease-out; }
+.seg-ctl button.on { background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
+.seg-ctl button:active { transform: scale(0.97); }
+.ba-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.ba-track::-webkit-scrollbar { display: none; }
+.ba-slide { flex: 0 0 100%; min-width: 0; scroll-snap-align: center; scroll-snap-stop: always; }
+.ba-slide .ba { width: 100%; }

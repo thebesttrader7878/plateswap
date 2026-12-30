@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { PublicHeader } from "@/components/AppHeader";
 import { LandingRedirect } from "@/components/LandingRedirect";
+import { HookCarousel } from "@/components/HookCarousel";
 
 export default function HomePage() {
   return (
@@ -20,16 +21,7 @@ export default function HomePage() {
             </div>
             <p className="lp-note">3 free reels a month. No card needed.</p>
           </div>
-          <div className="ba">
-            <figure>
-              <img src="/examples/example-dish.jpg" alt="Example dish photo" />
-              <figcaption>Your dish photo</figcaption>
-            </figure>
-            <figure>
-              <video src="/sample-reel.mp4" poster="/examples/example-after-reel.jpg" muted loop playsInline autoPlay />
-              <figcaption>The reel</figcaption>
-            </figure>
-          </div>
+          <HookCarousel />
         </section>
 
         <section className="lp-section">
