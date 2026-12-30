@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { AppHeader } from "@/components/AppHeader";
+import { Loader2, Download, Trash2, Share2, Plus, Check, Users } from "lucide-react";
+import { AppShell } from "@/components/AppHeader";
 
 type Reel = {
   status: string;
@@ -27,6 +28,8 @@ export default function ReelPage() {
   const [tags, setTags] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [shareMsg, setShareMsg] = useState("");
+  const shareForm = useRef<HTMLElement>(null);
 
   useEffect(() => {
     let timer: number | undefined;
@@ -95,55 +98,94 @@ export default function ReelPage() {
     setMessage("Removed from the community.");
   }
 
+  async function shareLink() {
+    if (!reel?.previewUrl) return;
+    const url = new URL(reel.previewUrl, window.location.origin).toString();
+    try {
+      navigator.vibrate?.(10);
+    } catch {
+      // optional
+    }
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: "My PlateSwap reel", url });
+        return;
+      } catch {
+        // fall through to copy
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      setShareMsg("Link copied. Only you can open it while signed in.");
+    } catch {
+      setShareMsg(url);
+    }
+  }
+
   const waiting = reel && reel.status !== "completed" && reel.status !== "failed";
 
   return (
-    <main className="shell mid">
-      <AppHeader demoMode={reel?.demoMode} />
-      <section className="card">
-        {!reel ? <p>Loading your reel…</p> : null}
-        {waiting ? (
-          <>
-            <span className="badge warn">Working on it</span>
-            <h1 style={{ marginTop: 12 }}>Making your reel</h1>
-            <p className="muted">
-              {reel.status === "queued" || reel.status === "submitting"
-                ? `You are number ${reel.queuePosition || 1} in line.`
-                : "Matching your dish to the clip and setting the scene."}
-            </p>
-            <div className="meter"><i style={{ width: reel.status === "running" ? "70%" : "30%" }} /></div>
-          </>
-        ) : null}
-        {reel?.status === "completed" && reel.previewUrl ? (
-          <>
-            <span className="badge good">Ready</span>
-            <h1 style={{ marginTop: 12 }}>Your reel is ready</h1>
-            <video className="phone" src={reel.previewUrl} controls playsInline />
-            <a className="btn" href={reel.previewUrl}>Download MP4</a>
-          </>
-        ) : null}
-        {reel?.status === "failed" ? <p className="error">{reel.error}</p> : null}
-        <div className="flow-actions">
-          <Link className="btn secondary" href="/reels">Back to dashboard</Link>
-          {reel ? (
-            <button className="btn danger" onClick={() => void remove()}>
-              Delete this reel
-            </button>
-          ) : null}
+    <AppShell title="Reel" back="/reels" demoMode={reel?.demoMode}>
+      {!reel ? (
+        <div aria-label="Loading">
+          <div className="sk" style={{ height: 28, width: 180 }} />
+          <div className="sk" style={{ width: "min(300px, 100%)", aspectRatio: "9 / 16", margin: "14px auto", borderRadius: 16 }} />
         </div>
-      </section>
+      ) : null}
+
+      {waiting ? (
+        <section className="panel" style={{ textAlign: "center" }}>
+          <div className="progress-ring" aria-hidden="true" />
+          <h1>Making your reel</h1>
+          <p className="t2" style={{ margin: "6px 0 0" }}>
+            {reel.status === "queued" || reel.status === "submitting"
+              ? `You are number ${reel.queuePosition || 1} in line.`
+              : "Matching your dish to the clip and setting the scene."}
+          </p>
+          <ul className="progress-steps">
+            <li className="done"><Check size={16} /> Uploads received</li>
+            <li className={reel.status === "running" ? "done" : "now"}><Check size={16} /> {reel.status === "running" ? "Started" : "Waiting in line"}</li>
+            <li className={reel.status === "running" ? "now" : ""}><Loader2 size={16} className={reel.status === "running" ? "spin" : ""} /> Building your reel</li>
+          </ul>
+          <p className="muted small" style={{ marginTop: 16 }}>You can leave this page. We&apos;ll keep working, and the reel will be in My Reels when it is done.</p>
+          <Link className="btn secondary" style={{ marginTop: 12 }} href="/reels">Go to My Reels</Link>
+        </section>
+      ) : null}
+
+      {reel?.status === "completed" && reel.previewUrl ? (
+        <section className="panel ready">
+          <div className="ready-check" aria-hidden="true"><Check size={30} strokeWidth={2.5} /></div>
+          <h1>Your reel is ready</h1>
+          <video className="detail-video" src={reel.previewUrl} controls playsInline autoPlay muted loop />
+          <div className="ready-actions">
+            <a className="btn" href={reel.previewUrl}><Download size={18} /> Download</a>
+            <button className="btn secondary" onClick={() => void shareLink()}><Share2 size={18} /> Share</button>
+            <button className="btn secondary" onClick={() => shareForm.current?.scrollIntoView({ behavior: "smooth", block: "start" })}><Users size={18} /> Share to Community</button>
+            <Link className="btn secondary" href="/make"><Plus size={18} /> Make another</Link>
+          </div>
+          {shareMsg ? <p className="msg ok">{shareMsg}</p> : null}
+        </section>
+      ) : null}
+
+      {reel?.status === "failed" ? (
+        <section className="panel">
+          <span className="pill bad">Failed</span>
+          <p className="msg error">{reel.error || "This reel could not be finished."}</p>
+          <Link className="btn" style={{ marginTop: 12 }} href="/make">Try again</Link>
+        </section>
+      ) : null}
 
       {reel?.status === "completed" ? (
-        <section className="card">
-          <div className="flow-meta">
-            <h2 style={{ margin: 0 }}>Share as a template</h2>
-            {share?.shared ? <span className="badge good">Shared</span> : <span className="badge neutral">Private</span>}
+        <section className="panel" style={{ marginTop: 12 }} ref={shareForm}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+            <h2 style={{ display: "inline-flex", gap: 8, alignItems: "center" }}><Share2 size={18} /> Share as a template</h2>
+            {share?.shared ? <span className="pill good">Shared</span> : <span className="pill">Private</span>}
           </div>
-          <p className="muted">
-            Shared templates show up in the Community feed with your name and avatar. Other owners can use them as a starting point. They get their own copy and can never change yours.
+          <p className="muted small" style={{ marginTop: 6 }}>
+            Shared templates appear in Community with your name and photo. Others get their own copy and can never change yours.
           </p>
-          {share?.hidden ? <p className="notice">An admin hid this post from the community.</p> : null}
-          <form onSubmit={saveShare}>
+          {share?.hidden ? <p className="msg warn">An admin hid this post from the community.</p> : null}
+          <form onSubmit={saveShare} style={{ marginTop: 12 }}>
             <label className="field">
               Title
               <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} placeholder="Cheese pull on a wood table" required />
@@ -156,19 +198,25 @@ export default function ReelPage() {
               Tags
               <input value={tags} onChange={(e) => setTags(e.target.value)} placeholder="pizza, cheese pull, cozy" />
             </label>
-            <div className="flow-actions">
+            <div className="row-actions">
               <button className="btn" type="submit" disabled={busy}>{share?.shared ? "Update shared template" : "Share to community"}</button>
               {share?.shared ? (
-                <button className="btn secondary auto" type="button" disabled={busy} onClick={() => void unshare()}>Unshare</button>
+                <button className="btn secondary" type="button" disabled={busy} onClick={() => void unshare()}>Unshare</button>
               ) : null}
             </div>
           </form>
-          {message ? <p className="success">{message}</p> : null}
+          {message ? <p className="msg ok">{message}</p> : null}
           {share?.shared && share.templateId ? (
-            <p className="muted small"><Link href={`/community/${share.templateId}`}>View it in the community</Link></p>
+            <p className="small" style={{ marginTop: 8 }}><Link href={`/community/${share.templateId}`} style={{ color: "var(--accent)" }}>View it in the community</Link></p>
           ) : null}
         </section>
       ) : null}
-    </main>
+
+      {reel ? (
+        <button className="btn danger" style={{ marginTop: 12 }} onClick={() => void remove()}>
+          <Trash2 size={18} /> Delete this reel
+        </button>
+      ) : null}
+    </AppShell>
   );
 }

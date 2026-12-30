@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Heart, Bookmark } from "lucide-react";
 
 export type Template = {
   id: string;
@@ -72,29 +73,37 @@ export function TemplateCard({ template, signedIn, onChange }: { template: Templ
   return (
     <article className="post">
       {template.videoUrl ? (
-        <video src={template.videoUrl} muted loop playsInline controls preload="metadata" />
+        <div className="media">
+          <video src={template.videoUrl} muted loop playsInline controls preload="metadata" />
+        </div>
       ) : null}
       <div className="body">
         <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center" }}>
-          <h3><Link href={`/community/${template.id}`} style={{ textDecoration: "none" }}>{template.title}</Link></h3>
-          {template.hidden ? <span className="badge warn">Hidden</span> : null}
+          <h3><Link href={`/community/${template.id}`}>{template.title}</Link></h3>
+          {template.hidden ? <span className="pill warn">Hidden</span> : null}
         </div>
         <Link className="author" href={`/u/${template.author.id}`}>
           <Avatar name={template.author.name} url={template.author.avatarUrl} />
           <span className="name">{template.author.name}</span>
         </Link>
-        {template.description ? <p className="muted small" style={{ margin: 0 }}>{template.description}</p> : null}
+        {template.description ? <p className="t2 small">{template.description}</p> : null}
         {template.tags.length ? (
           <div className="tags">{template.tags.map((tag) => <span className="tag" key={tag}>#{tag}</span>)}</div>
         ) : null}
-        <div className="post-actions">
-          <button className={`chip${template.liked ? " on" : ""}`} onClick={() => void toggle("like")} aria-pressed={template.liked}>♥ {template.likes}</button>
-          <button className={`chip${template.saved ? " on" : ""}`} onClick={() => void toggle("save")} aria-pressed={template.saved}>{template.saved ? "Saved" : "Save"} · {template.saves}</button>
+        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          <div className="post-actions" style={{ flex: 1 }}>
+            <button className={`act${template.liked ? " on" : ""}`} onClick={() => void toggle("like")} aria-pressed={template.liked} aria-label="Like">
+              <Heart size={20} fill={template.liked ? "currentColor" : "none"} /> {template.likes}
+            </button>
+            <button className={`act${template.saved ? " on saved" : ""}`} onClick={() => void toggle("save")} aria-pressed={template.saved}>
+              <Bookmark size={20} fill={template.saved ? "currentColor" : "none"} /> {template.saved ? "Saved" : "Save"}
+            </button>
+          </div>
+          <button className="btn sm" disabled={busy} onClick={() => void use()}>
+            {busy ? "Copying..." : "Use this template"}
+          </button>
         </div>
-        <button className="btn small" style={{ width: "100%" }} disabled={busy} onClick={() => void use()}>
-          {busy ? "Copying..." : "Use this template"}
-        </button>
-        {error ? <p className="error small">{error}</p> : null}
+        {error ? <p className="msg error small">{error}</p> : null}
       </div>
     </article>
   );

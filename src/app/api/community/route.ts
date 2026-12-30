@@ -9,6 +9,7 @@ export async function GET(request: Request) {
   const q = url.searchParams.get("q")?.trim() || null;
   const saved = url.searchParams.get("saved") === "1";
   if (saved && !viewer) return json({ templates: [], signedIn: false });
-  const rows = await listTemplates({ q, savedBy: saved && viewer ? viewer.id : null });
+  const sort = url.searchParams.get("sort") === "likes" ? "likes" : null;
+  const rows = await listTemplates({ q, savedBy: saved && viewer ? viewer.id : null, sort });
   return json({ templates: await templatesJson(rows, viewer?.id), signedIn: Boolean(viewer) });
 }

@@ -3,7 +3,10 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AppHeader } from "@/components/AppHeader";
+import { Plus, Search, FolderCog, Clapperboard, Loader2, MoreHorizontal, Download, Pencil, ExternalLink } from "lucide-react";
+import { AppShell } from "@/components/AppHeader";
+import { DraftCard } from "@/components/DraftCard";
+import { Sheet } from "@/components/Sheet";
 
 type Reel = {
   id: string;
@@ -20,10 +23,10 @@ type Reel = {
 
 type Category = { id: string; name: string; count: number };
 
-function statusBadge(status: string) {
-  if (status === "completed") return <span className="badge good status">Ready</span>;
-  if (status === "failed") return <span className="badge status" style={{ color: "#ff8a9a" }}>Failed</span>;
-  return <span className="badge warn status">Making</span>;
+function StatusPill({ status }: { status: string }) {
+  if (status === "completed") return <span className="pill good">Ready</span>;
+  if (status === "failed") return <span className="pill bad">Failed</span>;
+  return <span className="pill warn">Making</span>;
 }
 
 function formatDate(value: string) {
@@ -42,15 +45,21 @@ export default function ReelsPage() {
   const [newCategory, setNewCategory] = useState("");
   const [renaming, setRenaming] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState("");
-  const [editingTitle, setEditingTitle] = useState<string | null>(null);
-  const [titleValue, setTitleValue] = useState("");
   const [message, setMessage] = useState("");
   const [loaded, setLoaded] = useState(false);
-  const [total, setTotal] = useState(0);
+  const [total, setTotal] = useState<number | null>(null);
+  const [manageOpen, setManageOpen] = useState(false);
+  const [menuReel, setMenuReel] = useState<Reel | null>(null);
+  const [titleValue, setTitleValue] = useState("");
 
   const loadCategories = useCallback(async () => {
     const response = await fetch("/api/categories");
     if (response.ok) setCategories(((await response.json()) as { categories: Category[] }).categories);
+  }, []);
+
+  const loadTotal = useCallback(async () => {
+    const response = await fetch("/api/reels");
+    if (response.ok) setTotal(((await response.json()) as { reels: Reel[] }).reels.length);
   }, []);
 
   const loadReels = useCallback(async () => {
@@ -77,16 +86,21 @@ export default function ReelsPage() {
       const me = await response.json();
       setDemoMode(Boolean(me.demoMode));
     });
-    fetch("/api/reels").then(async (response) => {
-      if (response.ok) setTotal(((await response.json()) as { reels: Reel[] }).reels.length);
-    });
+    void loadTotal();
     void loadCategories();
-  }, [router, loadCategories]);
+  }, [router, loadCategories, loadTotal]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => void loadReels(), 150);
     return () => window.clearTimeout(timer);
   }, [loadReels]);
+
+  const working = reels.some((reel) => reel.status !== "completed" && reel.status !== "failed");
+  useEffect(() => {
+    if (!working) return;
+    const timer = window.setInterval(() => void loadReels(), 3000);
+    return () => window.clearInterval(timer);
+  }, [working, loadReels]);
 
   async function addCategory(event: React.FormEvent) {
     event.preventDefault();
@@ -123,7 +137,7 @@ export default function ReelsPage() {
   }
 
   async function deleteCategory(id: string) {
-    if (!window.confirm("Delete this category? Its projects stay in your dashboard.")) return;
+    if (!window.confirm("Delete this category? Its reels stay in My Reels.")) return;
     await fetch(`/api/categories/${id}`, { method: "DELETE" });
     if (filter === id) setFilter("all");
     await loadCategories();
@@ -146,130 +160,167 @@ export default function ReelsPage() {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ title: titleValue }),
     });
-    setEditingTitle(null);
+    setMenuReel(null);
     await loadReels();
   }
 
-  const uncategorized = Math.max(0, total - categories.reduce((sum, c) => sum + c.count, 0));
+  const uncategorized = Math.max(0, (total ?? 0) - categories.reduce((sum, c) => sum + c.count, 0));
 
   return (
-    <main className="shell">
-      <AppHeader demoMode={demoMode} />
-      <div className="dash-head">
-        <div>
-          <h1>Your dashboard</h1>
-          <p className="muted" style={{ margin: 0 }}>{total} project{total === 1 ? "" : "s"} · only you can see these unless you share them</p>
+    <AppShell
+      title="My Reels"
+      demoMode={demoMode}
+      wide
+      largeTitle
+      actions={
+        <>
+          <button className="icon-btn" onClick={() => setManageOpen(true)} aria-label="Manage categories">
+            <FolderCog size={22} />
+          </button>
+          <Link className="icon-btn" href="/make" aria-label="New reel">
+            <Plus size={24} />
+          </Link>
+        </>
+      }
+    >
+      <DraftCard />
+      <div className="toolbar">
+        <div style={{ position: "relative", flex: 1, minWidth: 0 }}>
+          <Search size={18} style={{ position: "absolute", left: 12, top: 13, color: "var(--muted)" }} />
+          <input className="input" style={{ paddingLeft: 38 }} placeholder="Search reels" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search projects" />
         </div>
-        <Link className="btn auto" href="/make">+ New reel</Link>
+        <select className="input" style={{ width: "auto" }} value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort projects">
+          <option value="newest">Newest</option>
+          <option value="oldest">Oldest</option>
+          <option value="title">Title</option>
+        </select>
       </div>
 
-      <div className="dash-layout">
-        <aside className="card side">
-          <h3>Categories</h3>
-          <div className="cat-list">
-            <button className={`cat-item${filter === "all" ? " active" : ""}`} onClick={() => setFilter("all")}>
-              <span>All projects</span><span className="count">{total}</span>
-            </button>
-            <button className={`cat-item${filter === "none" ? " active" : ""}`} onClick={() => setFilter("none")}>
-              <span>Uncategorized</span><span className="count">{uncategorized}</span>
-            </button>
-            {categories.map((category) => (
-              <div key={category.id}>
-                {renaming === category.id ? (
-                  <div className="inline-form">
-                    <input className="input" value={renameValue} onChange={(e) => setRenameValue(e.target.value)} aria-label="New category name" />
-                    <button className="btn small" onClick={() => void renameCategory(category.id)}>Save</button>
-                  </div>
+      <div className="chips" role="tablist" aria-label="Categories">
+        <button className={`chip-btn${filter === "all" ? " on" : ""}`} onClick={() => setFilter("all")}>All {total ?? ""}</button>
+        {categories.map((category) => (
+          <button key={category.id} className={`chip-btn${filter === category.id ? " on" : ""}`} onClick={() => setFilter(category.id)}>
+            {category.name} {category.count}
+          </button>
+        ))}
+        {categories.length ? (
+          <button className={`chip-btn${filter === "none" ? " on" : ""}`} onClick={() => setFilter("none")}>Uncategorized {uncategorized}</button>
+        ) : null}
+        <button className="chip-btn" onClick={() => setManageOpen(true)}><Plus size={15} /> Category</button>
+      </div>
+
+      {!loaded ? (
+        <div className="reel-grid" aria-label="Loading">
+          {[1, 2, 3, 4].map((n) => <div key={n} className="sk sk-card" />)}
+        </div>
+      ) : null}
+
+      {loaded && reels.length === 0 ? (
+        <div className="empty">
+          <span className="e-icon"><Clapperboard size={24} /></span>
+          {total === 0 ? (
+            <>
+              <h3>No reels yet</h3>
+              <p className="muted small">Upload a clip, your dish, and your place to make your first reel.</p>
+              <Link className="btn" href="/make">Create a reel</Link>
+            </>
+          ) : (
+            <>
+              <h3>Nothing here</h3>
+              <p className="muted small">No reels match this search or category.</p>
+              <button className="btn secondary" onClick={() => { setQ(""); setFilter("all"); }}>Show all reels</button>
+            </>
+          )}
+        </div>
+      ) : null}
+
+      <div className="reel-grid">
+        {reels.map((reel) => {
+          const name = reel.title || reel.note || `${reel.durationSeconds}s reel`;
+          return (
+            <article className="reel-card" key={reel.id}>
+              <Link href={`/reels/${reel.id}`} className="thumb" aria-label={`Open ${name}`}>
+                {reel.previewUrl ? (
+                  <video src={reel.previewUrl} muted playsInline preload="metadata" />
                 ) : (
-                  <div className={`cat-item${filter === category.id ? " active" : ""}`}>
-                    <button
-                      style={{ background: "none", border: 0, padding: 0, cursor: "pointer", flex: 1, textAlign: "left" }}
-                      onClick={() => setFilter(category.id)}
-                    >
-                      {category.name} <span className="count">{category.count}</span>
-                    </button>
-                    <span className="cat-actions">
-                      <button className="icon-btn" aria-label={`Rename ${category.name}`} onClick={() => { setRenaming(category.id); setRenameValue(category.name); }}>Rename</button>
-                      <button className="icon-btn" aria-label={`Delete ${category.name}`} onClick={() => void deleteCategory(category.id)}>Delete</button>
-                    </span>
-                  </div>
+                  <img src="/examples/example-after-reel.jpg" alt="" style={{ opacity: 0.3 }} />
                 )}
+                {reel.status !== "completed" && reel.status !== "failed" ? (
+                  <span className="reel-status"><Loader2 size={22} className="spin" />Making your reel</span>
+                ) : null}
+                <StatusPill status={reel.status} />
+              </Link>
+              <div className="body">
+                <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                  <Link className="title" style={{ flex: 1 }} href={`/reels/${reel.id}`}>{name}</Link>
+                  <button className="icon-btn" style={{ width: 36, height: 36 }} aria-label={`Options for ${name}`} onClick={() => { setMenuReel(reel); setTitleValue(reel.title || ""); }}>
+                    <MoreHorizontal size={20} />
+                  </button>
+                </div>
+                <div className="meta">
+                  <span>{formatDate(reel.createdAt)} · {reel.durationSeconds}s</span>
+                  {reel.categoryName ? <span>{reel.categoryName}</span> : null}
+                </div>
+                {reel.shared ? <span className="pill accent" style={{ alignSelf: "flex-start" }}>Shared</span> : null}
               </div>
-            ))}
-          </div>
-          <form className="inline-form" onSubmit={addCategory}>
-            <input className="input" placeholder="New category" value={newCategory} onChange={(e) => setNewCategory(e.target.value)} aria-label="New category" />
-            <button className="btn small" type="submit">Add</button>
-          </form>
-          {message ? <p className="error small">{message}</p> : null}
-        </aside>
-
-        <section>
-          <div className="toolbar">
-            <input className="input" placeholder="Search projects" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search projects" />
-            <select className="input" value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort projects">
-              <option value="newest">Newest first</option>
-              <option value="oldest">Oldest first</option>
-              <option value="title">By title</option>
-            </select>
-          </div>
-          {loaded && reels.length === 0 ? (
-            <div className="empty">
-              <p>{total === 0 ? "No projects yet. Make your first reel." : "No projects match this view."}</p>
-              {total === 0 ? <Link className="btn auto" href="/make">Make a reel</Link> : null}
-            </div>
-          ) : null}
-          <div className="project-grid">
-            {reels.map((reel) => {
-              const name = reel.title || reel.note || `${reel.durationSeconds}s reel`;
-              return (
-                <article className="project" key={reel.id}>
-                  <Link href={`/reels/${reel.id}`} className="thumb">
-                    {reel.previewUrl ? (
-                      <video src={reel.previewUrl} muted playsInline preload="metadata" />
-                    ) : (
-                      <img src="/examples/example-after-reel.jpg" alt="" style={{ opacity: 0.35 }} />
-                    )}
-                    {statusBadge(reel.status)}
-                  </Link>
-                  <div className="body">
-                    {editingTitle === reel.id ? (
-                      <div className="inline-form" style={{ marginTop: 0 }}>
-                        <input className="input title-edit" value={titleValue} onChange={(e) => setTitleValue(e.target.value)} aria-label="Project title" />
-                        <button className="btn small" onClick={() => void saveTitle(reel.id)}>Save</button>
-                      </div>
-                    ) : (
-                      <div style={{ display: "flex", justifyContent: "space-between", gap: 6, alignItems: "center" }}>
-                        <Link className="title" href={`/reels/${reel.id}`}>{name}</Link>
-                        <button className="icon-btn" onClick={() => { setEditingTitle(reel.id); setTitleValue(reel.title || ""); }}>Rename</button>
-                      </div>
-                    )}
-                    <div className="meta">
-                      <span>{formatDate(reel.createdAt)} · {reel.durationSeconds}s</span>
-                      {reel.shared ? <span className="badge" style={{ padding: "2px 8px" }}>Shared</span> : null}
-                    </div>
-                    <select
-                      className="input"
-                      value={reel.categoryId ?? ""}
-                      onChange={(e) => void assign(reel.id, e.target.value)}
-                      aria-label={`Category for ${name}`}
-                    >
-                      <option value="">No category</option>
-                      {categories.map((category) => (
-                        <option key={category.id} value={category.id}>{category.name}</option>
-                      ))}
-                    </select>
-                    <div className="row">
-                      <Link className="btn secondary small" style={{ flex: 1 }} href={`/reels/${reel.id}`}>Open</Link>
-                      {reel.previewUrl ? <a className="btn ghost small" href={reel.previewUrl}>Download</a> : null}
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        </section>
+            </article>
+          );
+        })}
       </div>
-    </main>
+
+      <Sheet open={manageOpen} title="Categories" onClose={() => setManageOpen(false)}>
+        <div className="cat-manage">
+          {categories.length === 0 ? <p className="muted small">No categories yet. Add one to group your reels.</p> : null}
+          {categories.map((category) => (
+            <div className="cat-row" key={category.id}>
+              {renaming === category.id ? (
+                <>
+                  <input className="input sm" style={{ flex: 1 }} value={renameValue} onChange={(e) => setRenameValue(e.target.value)} aria-label="New category name" />
+                  <button className="btn sm" onClick={() => void renameCategory(category.id)}>Save</button>
+                </>
+              ) : (
+                <>
+                  <span className="grow">{category.name} <span className="muted small">{category.count}</span></span>
+                  <button className="btn ghost sm" aria-label={`Rename ${category.name}`} onClick={() => { setRenaming(category.id); setRenameValue(category.name); }}>Rename</button>
+                  <button className="btn ghost sm" aria-label={`Delete ${category.name}`} onClick={() => void deleteCategory(category.id)}>Delete</button>
+                </>
+              )}
+            </div>
+          ))}
+        </div>
+        <form style={{ display: "flex", gap: 8, marginTop: 12 }} onSubmit={addCategory}>
+          <input className="input" style={{ flex: 1 }} placeholder="New category" value={newCategory} onChange={(e) => setNewCategory(e.target.value)} aria-label="New category" />
+          <button className="btn sm" type="submit">Add</button>
+        </form>
+        {message ? <p className="msg error">{message}</p> : null}
+      </Sheet>
+
+      <Sheet open={Boolean(menuReel)} title={menuReel ? (menuReel.title || menuReel.note || "Reel") : "Reel"} onClose={() => setMenuReel(null)}>
+        {menuReel ? (
+          <>
+            <label className="field">
+              <span style={{ display: "inline-flex", gap: 6, alignItems: "center" }}><Pencil size={15} /> Title</span>
+              <div style={{ display: "flex", gap: 8 }}>
+                <input className="input" value={titleValue} onChange={(e) => setTitleValue(e.target.value)} aria-label="Project title" />
+                <button className="btn sm" onClick={() => void saveTitle(menuReel.id)}>Save</button>
+              </div>
+            </label>
+            <label className="field">
+              Category
+              <select className="input" value={menuReel.categoryId ?? ""} onChange={(e) => { void assign(menuReel.id, e.target.value); setMenuReel({ ...menuReel, categoryId: e.target.value || null }); }} aria-label={`Category for ${menuReel.title || menuReel.note || "reel"}`}>
+                <option value="">No category</option>
+                {categories.map((category) => (
+                  <option key={category.id} value={category.id}>{category.name}</option>
+                ))}
+              </select>
+            </label>
+            <div className="list">
+              <Link className="list-row" href={`/reels/${menuReel.id}`}><ExternalLink size={18} /> Open reel</Link>
+              {menuReel.previewUrl ? <a className="list-row" href={menuReel.previewUrl}><Download size={18} /> Download MP4</a> : null}
+            </div>
+          </>
+        ) : null}
+      </Sheet>
+    </AppShell>
   );
 }

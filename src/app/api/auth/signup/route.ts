@@ -19,7 +19,7 @@ export async function POST(request: Request) {
   if (existing[0]) return friendlyError("That email already has an account. Please sign in.");
   const id = newId();
   await sql(
-    "insert into users (id, email, password_hash, monthly_allowance) values ($1, $2, $3, $4)",
+    "insert into users (id, email, password_hash, monthly_allowance, onboarded) values ($1, $2, $3, $4, 0)",
     [id, email, await hashPassword(password), DEFAULT_MONTHLY_ALLOWANCE],
   );
   const token = await createSession(id);

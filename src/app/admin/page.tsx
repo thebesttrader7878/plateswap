@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AppHeader } from "@/components/AppHeader";
+import { AppShell } from "@/components/AppHeader";
 
 type UserRow = { id: string; email: string; monthly_allowance: number; used: number };
 type Template = { id: string; title: string; hidden: boolean; likes: number; author: { name: string } };
@@ -59,12 +59,10 @@ export default function AdminPage() {
   }
 
   return (
-    <main className="shell">
-      <AppHeader />
-      <h1>Admin</h1>
-      <section className="card">
+    <AppShell title="Admin" wide>
+      <section className="panel">
         <h2>Accounts</h2>
-        <div style={{ overflowX: "auto" }}>
+        <div className="table-wrap" style={{ marginTop: 8 }}>
           <table className="table">
             <thead>
               <tr><th>Email</th><th>Used this month</th><th>Monthly allowance</th><th></th></tr>
@@ -84,8 +82,8 @@ export default function AdminPage() {
                       }}
                     >
                       <input className="input" name="allowance" type="number" defaultValue={user.monthly_allowance} aria-label={`Allowance for ${user.email}`} />
-                      <button className="btn secondary small" type="submit">Save allowance</button>
-                      {saved === user.id ? <span className="success small">Saved</span> : null}
+                      <button className="btn secondary sm" type="submit">Save allowance</button>
+                      {saved === user.id ? <span className="small" style={{ color: "var(--good)" }}>Saved</span> : null}
                     </form>
                   </td>
                 </tr>
@@ -95,18 +93,18 @@ export default function AdminPage() {
         </div>
       </section>
 
-      <section className="card">
+      <section className="panel" style={{ marginTop: 12 }}>
         <h2>Shared templates</h2>
-        {templates.length === 0 ? <p className="muted">No shared templates yet.</p> : null}
-        <div style={{ overflowX: "auto" }}>
+        {templates.length === 0 ? <p className="muted small" style={{ marginTop: 8 }}>No shared templates yet.</p> : null}
+        <div className="table-wrap">
           <table className="table">
             <tbody>
               {templates.map((template) => (
                 <tr key={template.id}>
                   <td><strong>{template.title}</strong><div className="muted small">by {template.author.name} · {template.likes} likes</div></td>
-                  <td>{template.hidden ? <span className="badge warn">Hidden</span> : <span className="badge good">Visible</span>}</td>
+                  <td>{template.hidden ? <span className="pill warn">Hidden</span> : <span className="pill good">Visible</span>}</td>
                   <td>
-                    <button className="btn secondary small" onClick={() => void setHidden(template.id, !template.hidden)}>
+                    <button className="btn secondary sm" onClick={() => void setHidden(template.id, !template.hidden)}>
                       {template.hidden ? "Unhide" : "Hide"}
                     </button>
                   </td>
@@ -116,6 +114,6 @@ export default function AdminPage() {
           </table>
         </div>
       </section>
-    </main>
+    </AppShell>
   );
 }

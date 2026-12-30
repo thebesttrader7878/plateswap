@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AppHeader } from "@/components/AppHeader";
+import { CreditCard, LogOut, ChevronRight, Shield } from "lucide-react";
+import { AppShell } from "@/components/AppHeader";
 import { Avatar } from "@/components/TemplateCard";
 
 type Settings = {
@@ -21,6 +22,7 @@ type Settings = {
 export default function SettingsPage() {
   const router = useRouter();
   const [settings, setSettings] = useState<Settings | null>(null);
+  const [admin, setAdmin] = useState(false);
   const [displayName, setDisplayName] = useState("");
   const [bio, setBio] = useState("");
   const [defaultNote, setDefaultNote] = useState("");
@@ -47,6 +49,9 @@ export default function SettingsPage() {
       setDefaultNote(data.defaultNote);
       setNotifyReelReady(data.notifyReelReady);
       setNotifyCommunity(data.notifyCommunity);
+    });
+    fetch("/api/me").then(async (r) => {
+      if (r.ok) setAdmin(Boolean((await r.json()).admin));
     });
   }, [router]);
 
@@ -122,37 +127,52 @@ export default function SettingsPage() {
     router.refresh();
   }
 
+  async function logout() {
+    await fetch("/api/auth/logout", { method: "POST" });
+    router.push("/");
+    router.refresh();
+  }
+
   return (
-    <main className="shell">
-      <AppHeader />
-      <div className="dash-head">
-        <div>
-          <h1>Settings</h1>
-          <p className="muted" style={{ margin: 0 }}>{settings?.email}</p>
-        </div>
-        {settings ? <Link className="btn secondary small" href={`/u/${settings.id}`}>View public profile</Link> : null}
-      </div>
-      <div className="settings-grid">
-        <section className="card">
-          <h2>Profile</h2>
-          <div className="avatar-row">
-            <Avatar name={displayName || settings?.email || "P"} url={settings?.avatarUrl ?? null} large />
-            <div>
-              <label className="btn secondary small" style={{ cursor: "pointer" }}>
-                Upload photo
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  style={{ display: "none" }}
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) void uploadAvatar(file);
-                  }}
-                />
-              </label>
-              {settings?.avatarUrl ? <button className="btn ghost small" style={{ marginLeft: 8 }} onClick={() => void removeAvatar()}>Remove</button> : null}
-              {avatarMsg ? <p className="muted small">{avatarMsg}</p> : null}
+    <AppShell title="Profile" largeTitle>
+      {!settings ? (
+        <div className="panel" aria-label="Loading">
+          <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
+            <div className="sk" style={{ width: 72, height: 72, borderRadius: "50%" }} />
+            <div style={{ flex: 1 }}>
+              <div className="sk" style={{ height: 16, width: "50%" }} />
+              <div className="sk" style={{ height: 12, width: "70%", marginTop: 8 }} />
             </div>
+          </div>
+        </div>
+      ) : (
+        <div className="panel" style={{ display: "flex", gap: 14, alignItems: "center" }}>
+          <Avatar name={displayName || settings.email} url={settings.avatarUrl} large />
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <h2 style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{displayName || "Your profile"}</h2>
+            <p className="muted small" style={{ overflowWrap: "anywhere" }}>{settings.email}</p>
+            <Link href={`/u/${settings.id}`} className="small" style={{ color: "var(--accent)" }}>View public profile</Link>
+          </div>
+        </div>
+      )}
+
+      <div className="settings-grid" style={{ marginTop: 12 }}>
+        <section className="panel">
+          <h2>Profile</h2>
+          <div className="avatar-row" style={{ marginTop: 12 }}>
+            <label className="btn secondary sm">
+              Upload photo
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) void uploadAvatar(file);
+                }}
+              />
+            </label>
+            {settings?.avatarUrl ? <button className="btn ghost sm" onClick={() => void removeAvatar()}>Remove</button> : null}
+            {avatarMsg ? <span className="muted small">{avatarMsg}</span> : null}
           </div>
           <form onSubmit={saveProfile}>
             <label className="field">
@@ -163,12 +183,12 @@ export default function SettingsPage() {
               Bio
               <textarea value={bio} onChange={(e) => setBio(e.target.value)} maxLength={280} placeholder="Tell other owners about your place" />
             </label>
-            <h2 style={{ marginTop: 22 }}>Defaults</h2>
+            <p className="section-label">Defaults</p>
             <label className="field">
               Default note for new reels
               <input value={defaultNote} onChange={(e) => setDefaultNote(e.target.value)} maxLength={300} placeholder="wood table by a window" />
             </label>
-            <h2 style={{ marginTop: 22 }}>Notifications</h2>
+            <p className="section-label">Notifications</p>
             <label className="toggle">
               <span>Email me when a reel is ready</span>
               <input type="checkbox" checked={notifyReelReady} onChange={(e) => setNotifyReelReady(e.target.checked)} />
@@ -177,16 +197,22 @@ export default function SettingsPage() {
               <span>Email me about likes and saves on my templates</span>
               <input type="checkbox" checked={notifyCommunity} onChange={(e) => setNotifyCommunity(e.target.checked)} />
             </label>
-            <p className="muted small">Preferences are saved now. Email sending is not turned on yet.</p>
+            <p className="muted small" style={{ margin: "8px 0 12px" }}>Preferences are saved now. Email sending is not turned on yet.</p>
             <button className="btn" type="submit">Save changes</button>
-            {profileMsg ? <p className="success">{profileMsg}</p> : null}
+            {profileMsg ? <p className="msg ok">{profileMsg}</p> : null}
           </form>
         </section>
 
-        <div>
-          <section className="card">
+        <div className="stack">
+          <div className="list">
+            <Link className="list-row" href="/plan"><CreditCard size={20} /><span className="grow">Plan and usage</span><span className="pill">Free</span><ChevronRight size={18} /></Link>
+            {admin ? <Link className="list-row" href="/admin"><Shield size={20} /><span className="grow">Admin</span><ChevronRight size={18} /></Link> : null}
+            <button className="list-row" onClick={() => void logout()}><LogOut size={20} /><span className="grow">Sign out</span></button>
+          </div>
+
+          <section className="panel">
             <h2>Password</h2>
-            <form onSubmit={changePassword}>
+            <form onSubmit={changePassword} style={{ marginTop: 12 }}>
               <label className="field">
                 Current password
                 <input type="password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} autoComplete="current-password" required />
@@ -196,30 +222,24 @@ export default function SettingsPage() {
                 <input type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} autoComplete="new-password" minLength={8} required />
               </label>
               <button className="btn secondary" type="submit">Change password</button>
-              {passwordMsg ? <p className={passwordMsg === "Password changed." ? "success" : "error"}>{passwordMsg}</p> : null}
+              {passwordMsg ? <p className={`msg ${passwordMsg === "Password changed." ? "ok" : "error"}`}>{passwordMsg}</p> : null}
             </form>
           </section>
 
-          <section className="card">
-            <h2>Plan</h2>
-            <p className="muted">You are on the <strong style={{ color: "var(--text)" }}>Free</strong> plan.</p>
-            <Link className="btn secondary" href="/plan">Manage plan</Link>
-          </section>
-
-          <section className="card">
+          <section className="panel">
             <h2>Delete account</h2>
-            <p className="muted small">This removes your account, projects, uploads, and shared templates.</p>
+            <p className="muted small" style={{ margin: "6px 0 12px" }}>This removes your account, reels, uploads, and shared templates.</p>
             <form onSubmit={deleteAccount}>
               <label className="field">
                 Confirm your password
                 <input type="password" value={deletePassword} onChange={(e) => setDeletePassword(e.target.value)} autoComplete="current-password" required />
               </label>
               <button className="btn danger" type="submit">Delete my account</button>
-              {deleteMsg ? <p className="error">{deleteMsg}</p> : null}
+              {deleteMsg ? <p className="msg error">{deleteMsg}</p> : null}
             </form>
           </section>
         </div>
       </div>
-    </main>
+    </AppShell>
   );
 }

@@ -64,6 +64,7 @@ export async function listTemplates(options: {
   savedBy?: string | null;
   q?: string | null;
   includeHidden?: boolean;
+  sort?: "likes" | null;
 }): Promise<TemplateRow[]> {
   const where: string[] = [];
   const params: unknown[] = [];
@@ -81,7 +82,7 @@ export async function listTemplates(options: {
     const p = `$${params.length}`;
     where.push(`(lower(t.title) like ${p} or lower(coalesce(t.description, '')) like ${p} or lower(coalesce(t.tags, '')) like ${p})`);
   }
-  const sqlText = `${SELECT} ${where.length ? "where " + where.join(" and ") : ""} order by t.created_at desc limit 120`;
+  const sqlText = `${SELECT} ${where.length ? "where " + where.join(" and ") : ""} order by ${options.sort === "likes" ? "likes desc, t.created_at desc" : "t.created_at desc"} limit 120`;
   return sql<TemplateRow>(sqlText, params);
 }
 

@@ -115,6 +115,7 @@ export async function POST(request: Request) {
       requestOrigin(request),
     ],
   );
+  await sql("delete from reel_drafts where user_id = $1", [user.id]);
   await tickQueue();
   return json({ id });
 }

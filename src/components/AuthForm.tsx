@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { Check } from "lucide-react";
 
 export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const router = useRouter();
@@ -30,10 +31,10 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   }
 
   return (
-    <form onSubmit={submit} className="card">
-      <h1>{mode === "signup" ? "Start free" : "Welcome back"}</h1>
-      <p className="muted" style={{ marginTop: 0 }}>
-        {mode === "signup" ? "Create your account and get 3 free reels every month." : "Sign in to your PlateSwap dashboard."}
+    <form onSubmit={submit} className="panel">
+      <h1>{mode === "signup" ? "Create your account" : "Sign in"}</h1>
+      <p className="muted" style={{ margin: "6px 0 18px" }}>
+        {mode === "signup" ? "Start free with 3 reels a month." : "Welcome back."}
       </p>
       <label className="field">
         Email
@@ -50,11 +51,18 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
           required
         />
       </label>
-      {mode === "signup" ? <p className="muted small">At least 8 characters.</p> : null}
-      {error ? <p className="error">{error}</p> : null}
+      {mode === "signup" ? <p className="muted small" style={{ marginTop: -8, marginBottom: 12 }}>At least 8 characters.</p> : null}
+      {error ? <p className="msg error" style={{ marginBottom: 12 }}>{error}</p> : null}
       <button className="btn" disabled={busy} type="submit">
-        {busy ? "Please wait..." : mode === "signup" ? "Create free account" : "Sign in"}
+        {busy ? "Please wait..." : mode === "signup" ? "Start free" : "Sign in"}
       </button>
+      {mode === "signup" ? (
+        <ul className="auth-points">
+          <li><Check size={16} /> 3 free reels every month</li>
+          <li><Check size={16} /> No card needed</li>
+          <li><Check size={16} /> Your reels stay private unless you share them</li>
+        </ul>
+      ) : null}
     </form>
   );
 }

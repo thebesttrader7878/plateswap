@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { AppHeader, PublicHeader } from "@/components/AppHeader";
+import { AppShell, PublicHeader } from "@/components/AppHeader";
 import { TemplateCard, type Template } from "@/components/TemplateCard";
 
 export default function TemplatePage() {
@@ -24,12 +24,23 @@ export default function TemplatePage() {
     });
   }, [params.id]);
 
-  return (
-    <main className="shell narrow">
-      {signedIn ? <AppHeader /> : <PublicHeader />}
-      <p><Link className="navlink" href="/community">← Community</Link></p>
-      {missing ? <div className="empty"><p>This template is not available.</p></div> : null}
+  const content = (
+    <>
+      {missing ? <div className="empty"><h3>This template is not available</h3><Link className="btn secondary" href="/community">Back to Community</Link></div> : null}
       {template ? <TemplateCard template={template} signedIn={signedIn} onChange={setTemplate} /> : null}
-    </main>
+    </>
   );
+
+  if (!signedIn) {
+    return (
+      <>
+        <PublicHeader />
+        <main className="public-main narrow" style={{ maxWidth: 520 }}>
+          <p style={{ marginBottom: 12 }}><Link href="/community" className="muted">Back to Community</Link></p>
+          {content}
+        </main>
+      </>
+    );
+  }
+  return <AppShell title="Template" back="/community">{content}</AppShell>;
 }

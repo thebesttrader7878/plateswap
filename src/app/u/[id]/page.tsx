@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { AppHeader, PublicHeader } from "@/components/AppHeader";
+import { AppShell, PublicHeader } from "@/components/AppHeader";
 import { Avatar, TemplateCard, type Template } from "@/components/TemplateCard";
 
 type Profile = { id: string; name: string; bio: string; avatarUrl: string | null; mine: boolean };
@@ -28,22 +28,21 @@ export default function ProfilePage() {
     });
   }, [params.id]);
 
-  return (
-    <main className="shell">
-      {signedIn ? <AppHeader /> : <PublicHeader />}
-      {missing ? <div className="empty"><p>Profile not found.</p></div> : null}
+  const content = (
+    <>
+      {missing ? <div className="empty"><h3>Profile not found</h3></div> : null}
       {profile ? (
         <>
           <div className="profile-head">
             <Avatar name={profile.name} url={profile.avatarUrl} large />
-            <div style={{ flex: 1 }}>
-              <h1 style={{ marginBottom: 4 }}>{profile.name}</h1>
-              {profile.bio ? <p className="muted" style={{ margin: 0 }}>{profile.bio}</p> : null}
-              <p className="muted small" style={{ margin: "6px 0 0" }}>{templates.length} shared template{templates.length === 1 ? "" : "s"}</p>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <h1>{profile.name}</h1>
+              {profile.bio ? <p className="t2 small" style={{ marginTop: 2 }}>{profile.bio}</p> : null}
+              <div className="profile-stats"><span>{templates.length} shared template{templates.length === 1 ? "" : "s"}</span></div>
             </div>
-            {profile.mine ? <Link className="btn secondary small" href="/settings">Edit profile</Link> : null}
+            {profile.mine ? <Link className="btn secondary sm" href="/settings">Edit</Link> : null}
           </div>
-          {templates.length === 0 ? <div className="empty"><p>No shared templates yet.</p></div> : null}
+          {templates.length === 0 ? <div className="empty"><p className="muted small">No shared templates yet.</p></div> : null}
           <div className="feed">
             {templates.map((template) => (
               <TemplateCard
@@ -56,6 +55,16 @@ export default function ProfilePage() {
           </div>
         </>
       ) : null}
-    </main>
+    </>
   );
+
+  if (!signedIn) {
+    return (
+      <>
+        <PublicHeader />
+        <main className="public-main" style={{ paddingTop: 20 }}>{content}</main>
+      </>
+    );
+  }
+  return <AppShell title="Profile" back="/community" wide>{content}</AppShell>;
 }
