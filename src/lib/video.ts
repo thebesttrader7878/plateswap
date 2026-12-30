@@ -23,8 +23,8 @@ export async function probeDurationSeconds(bytes: Buffer): Promise<number> {
   }
 }
 
-export function clampDuration(seconds: number): number {
-  return Math.min(MAX_CLIP_SECONDS, Math.max(MIN_CLIP_SECONDS, Math.round(seconds)));
+export function clampDuration(seconds: number, maxSeconds: number = MAX_CLIP_SECONDS): number {
+  return Math.min(Math.min(MAX_CLIP_SECONDS, maxSeconds), Math.max(MIN_CLIP_SECONDS, Math.round(seconds)));
 }
 
 /** Convert every reference clip to the exact Muse Video 2 input shape. The API does not convert clips. */

@@ -16,7 +16,25 @@ function floatEnv(name: string, fallback: number): number {
 export const DEFAULT_MONTHLY_ALLOWANCE = 3;
 
 export const MIN_CLIP_SECONDS = 4;
+/** Hard cap for any clip, in seconds. */
 export const MAX_CLIP_SECONDS = 30;
+
+/**
+ * Longest reel each plan can make, in seconds. Free and Starter: 15s. Pro, Max, Business: 30s.
+ * Change the numbers here only.
+ */
+export const CLIP_SECONDS_BY_PLAN = {
+  free: 15,
+  starter: 15,
+  pro: 30,
+  max: 30,
+  business: 30,
+} as const;
+
+export function clipLimitForPlan(plan: string | null | undefined): number {
+  const key = (plan ?? "free") as keyof typeof CLIP_SECONDS_BY_PLAN;
+  return Math.min(MAX_CLIP_SECONDS, CLIP_SECONDS_BY_PLAN[key] ?? CLIP_SECONDS_BY_PLAN.free);
+}
 
 export const MAX_VIDEO_BYTES = 40 * 1024 * 1024;
 export const MAX_IMAGE_BYTES = 12 * 1024 * 1024;

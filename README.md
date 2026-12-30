@@ -58,6 +58,6 @@ The job queue runs inside the web process, because a free Render service cannot 
 ## Limits to know
 
 - Muse Video 2 is limited to 20 requests per minute per Meta team.
-- Reference clips are converted on the server to MP4, 720x1280, 24 fps, with rotation removed, and trimmed to 30 seconds.
+- Reference clips are converted on the server to MP4, 720x1280, 24 fps, with rotation removed, and trimmed to 30 seconds; the generated reel is capped per plan (Free and Starter 15s, Pro, Max and Business 30s).
 - Meta's Geographic Use Policy says Muse Video 2 may not be accessed from, or offered to end users located in, Illinois or Texas.
 - Each account starts with 3 free reels per month.

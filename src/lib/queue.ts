@@ -1,6 +1,14 @@
 import { buildGenerationPrompt } from "../../config/generation-prompt";
 import { estimateJobCostUsd, jobConcurrency, MAX_JOB_ATTEMPTS } from "../../config/limits";
 import { sha256 } from "./crypto";
+import { clampDuration } from "./video";
+import { clipLimitForPlan } from "../../config/limits";
+import { usageFor } from "./usage";
+
+async function clipLimitForUser(userId: string): Promise<number> {
+  const usage = await usageFor(userId, null, null);
+  return clipLimitForPlan(usage.plan);
+}
 import { sql } from "./db";
 import { getFileMeta, saveFile } from "./files";
 import { newId } from "./ids";
@@ -74,7 +82,7 @@ async function pollRunning(): Promise<void> {
           kind: "output",
           contentType: "video/mp4",
           bytes,
-          durationSeconds: reel.duration_seconds,
+          durationSeconds: clampDuration(reel.duration_seconds, await clipLimitForUser(reel.user_id)),
         });
         await sql(
           `update reels
@@ -111,7 +119,7 @@ async function startQueued(): Promise<void> {
   for (const reel of queued) {
     if (slots <= 0) break;
     if (!demo && !(await underRateLimit())) break;
-    const cost = demo ? 0 : estimateJobCostUsd(reel.duration_seconds, reel.duration_seconds);
+    const cost = demo ? 0 : estimateJobCostUsd(clampDuration(reel.duration_seconds, await clipLimitForUser(reel.user_id)), clampDuration(reel.duration_seconds, await clipLimitForUser(reel.user_id)));
     if (!demo && !(await canSpend(cost))) break;
 
     const claimed = await sql<ReelRow>(
@@ -128,7 +136,7 @@ async function startQueued(): Promise<void> {
       const started = await provider.start(
         {
           prompt: buildGenerationPrompt(reel.note),
-          durationSeconds: reel.duration_seconds,
+          durationSeconds: clampDuration(reel.duration_seconds, await clipLimitForUser(reel.user_id)),
           videoUrl: urls.video,
           dishImageUrl: urls.dish,
           backgroundImageUrl: urls.background,

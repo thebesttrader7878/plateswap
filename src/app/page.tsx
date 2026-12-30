@@ -35,7 +35,7 @@ export default function HomePage() {
               <div>
                 <div className="n">Step 1</div>
                 <h3>Upload a reel you like</h3>
-                <p>A vertical clip, 4 to 30 seconds. Your reel copies its camera moves and pacing.</p>
+                <p>A vertical clip, 4 to 30 seconds. Free and Starter reels can be up to 15 seconds. Your reel copies its camera moves and pacing.</p>
               </div>
             </li>
             <li>

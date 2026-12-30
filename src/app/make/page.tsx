@@ -1,6 +1,7 @@
 "use client";
 
 import { HookVideo } from "@/components/HookVideo";
+import { CLIP_SECONDS_BY_PLAN, MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, clipLimitForPlan } from "../../../config/limits";
 import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -11,7 +12,7 @@ import { DraftCard } from "@/components/DraftCard";
 import { Onboarding } from "@/components/Onboarding";
 import { InspireRow } from "@/components/InspireRow";
 
-type Me = { demoMode: boolean; remaining: number; allowance: number; used?: number; freeReelUsed?: boolean; blockedBy?: string | null };
+type Me = { demoMode: boolean; remaining: number; allowance: number; used?: number; freeReelUsed?: boolean; blockedBy?: string | null; plan?: string; maxClipSeconds?: number };
 
 type DraftSlot = { id: string; url: string; durationSeconds: number | null } | null;
 
@@ -99,6 +100,7 @@ function MakeFlow() {
   const [busy, setBusy] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
   const [paywallOpen, setPaywallOpen] = useState(false);
+  const [lengthUpsell, setLengthUpsell] = useState("");
   const [draftReady, setDraftReady] = useState(false);
   const [hasDraft, setHasDraft] = useState(false);
   const [resumed, setResumed] = useState(false);
@@ -225,8 +227,15 @@ function MakeFlow() {
         setSlotError((c) => ({ ...c, video: `That clip is ${meta.duration.toFixed(1)} seconds. Clips need to be at least 4 seconds.` }));
         return;
       }
-      if (Number.isFinite(meta.duration) && meta.duration > 30.5) {
-        setSlotWarn((c) => ({ ...c, video: `That clip is ${Math.round(meta.duration)} seconds. Only the first 30 seconds will be used.` }));
+      setLengthUpsell("");
+      const planLimit = me?.maxClipSeconds ?? clipLimitForPlan(me?.plan);
+      if (Number.isFinite(meta.duration) && meta.duration > MAX_CLIP_SECONDS + 0.5) {
+        setSlotWarn((c) => ({ ...c, video: `That clip is ${Math.round(meta.duration)} seconds. Only the first ${MAX_CLIP_SECONDS} seconds will be used.` }));
+      }
+      if (Number.isFinite(meta.duration) && planLimit < MAX_CLIP_SECONDS && meta.duration > planLimit + 0.5) {
+        setLengthUpsell(
+          `That clip is ${Math.round(meta.duration)} seconds. Your plan makes reels up to ${planLimit} seconds, so your reel will be ${planLimit} seconds. Pro unlocks ${MAX_CLIP_SECONDS}s reels.`,
+        );
       }
       if (meta.width && meta.height && meta.width > meta.height) {
         setSlotWarn((c) => ({ ...c, video: (c.video ? c.video + " " : "") + "This clip is horizontal. It will be cropped to vertical 9:16, so the sides get cut off." }));
@@ -318,6 +327,7 @@ function MakeFlow() {
     router.push(`/reels/${data.id}`);
   }
 
+  const planClipLimit = me?.maxClipSeconds ?? clipLimitForPlan(me?.plan);
   const video = picked.video;
   const dish = picked.dish;
   const background = picked.background;
@@ -440,8 +450,9 @@ function MakeFlow() {
             <span>I own this clip or have the rights to use it</span>
           </label>
 
-          {video ? previewCard("video") : dropZone("video", "Choose reference clip", "MP4, MOV, or WebM · 4 to 30 seconds · up to 40 MB", !rights)}
+          {video ? previewCard("video") : dropZone("video", "Choose reference clip", `MP4, MOV, or WebM · ${MIN_CLIP_SECONDS} to ${planClipLimit} seconds on your plan · up to 40 MB`, !rights)}
           {slotError.video ? <p className="msg error">{slotError.video}</p> : null}
+          {lengthUpsell ? <p className="msg warn length-upsell">{lengthUpsell} <Link href="/plan">See Pro</Link></p> : null}
 
           <div className="guide">
             <p className="guide-title">What a good clip looks like</p>
@@ -462,7 +473,7 @@ function MakeFlow() {
           </div>
 
           <ul className="checklist">
-            <li><Check size={16} /> One continuous shot, 4 to 30 seconds</li>
+            <li><Check size={16} /> One continuous shot, {MIN_CLIP_SECONDS} to {planClipLimit} seconds on your plan</li>
             <li><Check size={16} /> Vertical 9:16, filmed on a phone held upright</li>
             <li><Check size={16} /> Steady camera and bright, even light</li>
             <li><Check size={16} /> The food stays visible the whole time</li>
@@ -474,10 +485,10 @@ function MakeFlow() {
 
           <dl className="specs">
             <dt>File types</dt><dd>MP4, MOV, or WebM</dd>
-            <dt>Length</dt><dd>4 to 30 seconds. Longer clips use the first 30.</dd>
+            <dt>Length</dt><dd>{MIN_CLIP_SECONDS} to {planClipLimit} seconds on your plan. Up to {MAX_CLIP_SECONDS} seconds on Pro, Max, and Business. Longer clips are trimmed.</dd>
             <dt>Size</dt><dd>Up to 40 MB</dd>
             <dt>Shape</dt><dd>Vertical 9:16 recommended. Other shapes are cropped to 9:16.</dd>
-            <dt>Output</dt><dd>Your reel matches this clip&apos;s length, up to 30 seconds.</dd>
+            <dt>Output</dt><dd>Your reel matches this clip&apos;s length, up to {planClipLimit} seconds on your plan.</dd>
           </dl>
 
         </section>
@@ -630,14 +641,14 @@ function MakeFlow() {
           <p className="t2">Every account includes 1 free reel. To make more reels, choose a plan.</p>
           <div className="paywall-plans">
           {[
-            { name: "Starter", price: "$19/mo", reels: "10 reels a month" },
-            { name: "Pro", price: "$39/mo", reels: "25 reels a month", popular: true },
-            { name: "Max", price: "$79/mo", reels: "60 reels a month" },
+            { name: "Starter", price: "$19/mo", reels: "10 reels a month", secs: CLIP_SECONDS_BY_PLAN.starter },
+            { name: "Pro", price: "$39/mo", reels: "25 reels a month", secs: CLIP_SECONDS_BY_PLAN.pro, popular: true },
+            { name: "Max", price: "$79/mo", reels: "60 reels a month", secs: CLIP_SECONDS_BY_PLAN.max },
           ].map((p) => (
             <div className="paywall-plan" key={p.name}>
               <div>
                 <strong>{p.name}</strong>{p.popular ? <span className="pill accent" style={{ marginLeft: 8 }}>Most popular</span> : null}
-                <div className="muted small">{p.price} · {p.reels}</div>
+                <div className="muted small">{p.price} · {p.reels} · up to {p.secs}s</div>
               </div>
               <Link className={`btn sm${p.popular ? "" : " secondary"}`} href="/plan">See {p.name}</Link>
             </div>
@@ -645,7 +656,7 @@ function MakeFlow() {
           <div className="paywall-plan">
             <div>
               <strong>Business</strong>
-              <div className="muted small">Custom pricing for teams and multiple locations</div>
+              <div className="muted small">Custom pricing for teams and multiple locations · up to {CLIP_SECONDS_BY_PLAN.business}s</div>
             </div>
             <Link className="btn secondary sm" href="/plan">Contact us</Link>
           </div>
@@ -662,7 +673,7 @@ function MakeFlow() {
             <Film size={20} />
             <div className="grow">
               <strong>1. Reference clip = the style</strong>
-              <div className="muted small">MP4, MOV, or WebM · 4 to 30 seconds · up to 40 MB · vertical 9:16 best. Steady, one shot, food visible.</div>
+              <div className="muted small">MP4, MOV, or WebM · {MIN_CLIP_SECONDS} to {MAX_CLIP_SECONDS} seconds · up to 40 MB · vertical 9:16 best. Steady, one shot, food visible.</div>
             </div>
           </div>
           <div className="list-row">
@@ -681,7 +692,7 @@ function MakeFlow() {
           </div>
         </div>
         <p className="section-label">You get</p>
-        <p className="t2 small">A vertical 9:16 MP4 at 720p, the same length as your clip (up to 30 seconds), with no text or captions.</p>
+        <p className="t2 small">A vertical 9:16 MP4 at 720p, the same length as your clip (up to {planClipLimit} seconds on your plan), with no text or captions.</p>
         <p className="section-label">Tips</p>
         <ul className="checklist" style={{ marginTop: 0 }}>
           <li><Check size={16} /> Use a clip with one continuous camera move, like a slow push-in or a cheese pull.</li>

@@ -16,6 +16,7 @@ import {
 } from "@/lib/free-limit";
 import { usageFor } from "@/lib/usage";
 import { clampDuration } from "@/lib/video";
+import { clipLimitForPlan } from "../../../../config/limits";
 
 export const dynamic = "force-dynamic";
 
@@ -117,7 +118,7 @@ export async function POST(request: Request) {
         reelId,
         user.id,
         body.note?.trim() || null,
-        clampDuration(video.duration_seconds ?? 8),
+        clampDuration(video.duration_seconds ?? 8, clipLimitForPlan(free.plan)),
         video.id,
         dish.id,
         background.id,

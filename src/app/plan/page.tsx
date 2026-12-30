@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AppShell } from "@/components/AppHeader";
+import { CLIP_SECONDS_BY_PLAN } from "../../../config/limits";
 
 type Me = {
   demoMode: boolean;
@@ -138,6 +139,7 @@ function PlanContent() {
           <div style={{ fontSize: 26, fontWeight: 750 }}>$0</div>
           <ul>
             <li>1 free reel</li>
+            <li>Reels up to {CLIP_SECONDS_BY_PLAN.free}s</li>
             <li>My Reels with categories</li>
             <li>Community templates</li>
           </ul>
@@ -151,6 +153,7 @@ function PlanContent() {
             <div style={{ fontSize: 26, fontWeight: 750 }}>${p.price}<span className="muted small">/mo</span></div>
             <ul>
               <li>{p.reels} reels per month</li>
+              <li>Reels up to {CLIP_SECONDS_BY_PLAN[p.id as "starter" | "pro" | "max"]}s</li>
               <li>Cancel anytime</li>
             </ul>
             {plan === p.id ? null : (
@@ -166,6 +169,7 @@ function PlanContent() {
             <span className="pill">Custom pricing</span>
           </div>
           <p className="muted small">For teams and multiple locations. Tell us what you need and we&apos;ll get back to you.</p>
+          <ul><li>Reels up to {CLIP_SECONDS_BY_PLAN.business}s</li></ul>
           <button className="btn secondary" onClick={() => setInquiryOpen((v) => !v)}>Contact us</button>
         </div>
       </div>
