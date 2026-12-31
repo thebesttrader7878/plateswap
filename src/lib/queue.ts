@@ -10,10 +10,11 @@ async function clipLimitForUser(userId: string): Promise<number> {
   return clipLimitForPlan(usage.plan);
 }
 import { sql } from "./db";
-import { getFileMeta, saveFile } from "./files";
+import { getFileMeta, readFileBytes, saveFile } from "./files";
 import { newId } from "./ids";
 import { activeCredentials, activeProvider, isDemoMode } from "./providers";
-import { ProviderError } from "./providers/meta";
+import { ProviderError, describeError, logProvider, userFacingReason } from "./providers/meta";
+import type { ProviderMedia } from "./providers/types";
 import { signedFilePath } from "./signed-urls";
 import { canSpend, recordSpend, refundSpend } from "./spend";
 import { presignGet } from "./storage";
@@ -92,9 +93,15 @@ async function pollRunning(): Promise<void> {
         );
         continue;
       }
-      await failOrRetry(reel, result.retryable);
-    } catch {
-      await failOrRetry(reel, true);
+      await failOrRetry(
+        reel,
+        result.retryable,
+        userFacingReason({ status: result.httpStatus, code: result.code, message: result.upstreamMessage || result.message }),
+      );
+    } catch (error) {
+      const info = describeError(error, credentials.apiKey);
+      logProvider("poll or save error", { reelId: reel.id, attempt: reel.attempt, stage: "poll-or-save", ...info });
+      await failOrRetry(reel, true, userFacingReason({ message: info.message + " " + info.cause }));
     }
   }
 }
@@ -120,7 +127,10 @@ async function startQueued(): Promise<void> {
     if (slots <= 0) break;
     if (!demo && !(await underRateLimit())) break;
     const cost = demo ? 0 : estimateJobCostUsd(clampDuration(reel.duration_seconds, await clipLimitForUser(reel.user_id)), clampDuration(reel.duration_seconds, await clipLimitForUser(reel.user_id)));
-    if (!demo && !(await canSpend(cost))) break;
+    if (!demo && !(await canSpend(cost))) {
+      logSpendBlock(reel.id, cost);
+      break;
+    }
 
     const claimed = await sql<ReelRow>(
       `update reels set status = 'submitting', updated_at = ${sqlNow()}
@@ -130,9 +140,20 @@ async function startQueued(): Promise<void> {
     );
     if (!claimed[0]) continue;
 
+    let stage = "prepare-inputs";
     try {
       const urls = await providerUrls(reel);
+      const media = demo ? null : await providerMedia(reel);
       if (!demo) await noteProviderCall();
+      stage = "provider-start";
+      logProvider("submitting", {
+        reelId: reel.id,
+        attempt: reel.attempt,
+        provider: provider.name,
+        duration: reel.duration_seconds,
+        estimatedCostUsd: cost,
+        urlHost: safeHost(urls.video),
+      });
       const started = await provider.start(
         {
           prompt: buildGenerationPrompt(reel.note),
@@ -141,12 +162,14 @@ async function startQueued(): Promise<void> {
           dishImageUrl: urls.dish,
           backgroundImageUrl: urls.background,
           safetyId: sha256(reel.user_id),
+          ...(media ? { video: media.video, dish: media.dish, background: media.background } : {}),
         },
         credentials,
       );
       if (!demo && !reel.spend_recorded) {
         await recordSpend(reel.id, reel.user_id, cost);
       }
+      logProvider("submitted", { reelId: reel.id, provider: provider.name, jobId: started.jobId });
       await sql(
         `update reels
          set status = 'running', provider = $2, provider_job_id = $3, spend_recorded = $4,
@@ -166,8 +189,23 @@ async function startQueued(): Promise<void> {
         break;
       }
       const retryable = error instanceof ProviderError ? error.retryable : true;
+      const info = describeError(error, credentials.apiKey);
+      const message = info.message;
+      const reason =
+        error instanceof ProviderError
+          ? userFacingReason({ status: error.status, code: error.code, message: error.message + " " + info.cause, stage: error.stage })
+          : userFacingReason({ message: message + " " + info.cause });
+      logProvider("submit failed", {
+        reelId: reel.id,
+        attempt: reel.attempt + 1,
+        retryable,
+        status: error instanceof ProviderError ? error.status : 0,
+        code: error instanceof ProviderError ? error.code : "",
+        stage: error instanceof ProviderError && error.stage ? error.stage : stage,
+        ...info,
+      });
       await sql(`update reels set attempt = attempt + 1, updated_at = ${sqlNow()} where id = $1`, [reel.id]);
-      await failOrRetry({ ...reel, attempt: reel.attempt + 1 }, retryable);
+      await failOrRetry({ ...reel, attempt: reel.attempt + 1 }, retryable, reason);
     }
   }
 }
@@ -179,6 +217,38 @@ async function providerUrls(reel: ReelRow): Promise<{ video: string; dish: strin
     dish: await fileUrl(reel.dish_file_id, origin),
     background: await fileUrl(reel.background_file_id, origin),
   };
+}
+
+async function loadMedia(fileId: string): Promise<ProviderMedia> {
+  const meta = await getFileMeta(fileId);
+  if (!meta) throw new Error("Missing file");
+  const bytes = await readFileBytes(meta);
+  if (!bytes) throw new Error("Missing file");
+  return { bytes, contentType: meta.content_type || "application/octet-stream" };
+}
+
+async function providerMedia(reel: ReelRow): Promise<{ video: ProviderMedia; dish: ProviderMedia; background: ProviderMedia }> {
+  return {
+    video: await loadMedia(reel.video_file_id),
+    dish: await loadMedia(reel.dish_file_id),
+    background: await loadMedia(reel.background_file_id),
+  };
+}
+
+function safeHost(url: string): string {
+  try {
+    return new URL(url).host;
+  } catch {
+    return "";
+  }
+}
+
+let lastSpendLog = 0;
+function logSpendBlock(reelId: string, cost: number): void {
+  const now = Date.now();
+  if (now - lastSpendLog < 60_000) return;
+  lastSpendLog = now;
+  logProvider("waiting on daily spend cap", { reelId, estimatedCostUsd: cost });
 }
 
 async function fileUrl(fileId: string, origin: string): Promise<string> {
@@ -211,7 +281,7 @@ async function noteProviderCall(): Promise<void> {
   await sql(`delete from provider_calls where created_at < ${sqlAgo("10 minutes")}`);
 }
 
-async function failOrRetry(reel: ReelRow, retryable: boolean): Promise<void> {
+async function failOrRetry(reel: ReelRow, retryable: boolean, reason?: string): Promise<void> {
   if (retryable && reel.attempt < MAX_JOB_ATTEMPTS) {
     await refundSpend(reel.id);
     await sql(
@@ -229,7 +299,7 @@ async function failOrRetry(reel: ReelRow, retryable: boolean): Promise<void> {
      set status = 'failed', spend_recorded = false,
          error_message = $2, updated_at = ${sqlNow()}, completed_at = ${sqlNow()}
      where id = $1`,
-    [reel.id, "We could not finish that reel. Your free reel was not used."],
+    [reel.id, reason || "We could not finish that reel. Your free reel was not used."],
   );
 }
 

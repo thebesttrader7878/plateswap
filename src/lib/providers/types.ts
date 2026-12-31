@@ -5,6 +5,11 @@ export type ProviderCredentials = {
   source: "platform";
 };
 
+export type ProviderMedia = {
+  bytes: Buffer;
+  contentType: string;
+};
+
 export type StartInput = {
   prompt: string;
   durationSeconds: number;
@@ -12,6 +17,10 @@ export type StartInput = {
   dishImageUrl: string;
   backgroundImageUrl: string;
   safetyId: string;
+  /** Raw inputs. When present, the Meta provider uploads them instead of handing Meta a URL to fetch. */
+  video?: ProviderMedia;
+  dish?: ProviderMedia;
+  background?: ProviderMedia;
 };
 
 export type StartResult = {
@@ -21,7 +30,15 @@ export type StartResult = {
 export type PollResult =
   | { status: "running" }
   | { status: "completed"; download: () => Promise<Buffer> }
-  | { status: "failed"; message: string; retryable: boolean; rateLimited: boolean };
+  | {
+      status: "failed";
+      message: string;
+      retryable: boolean;
+      rateLimited: boolean;
+      httpStatus?: number;
+      code?: string;
+      upstreamMessage?: string;
+    };
 
 export interface VideoProvider {
   name: ProviderName;

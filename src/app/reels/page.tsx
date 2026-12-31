@@ -16,6 +16,7 @@ type Reel = {
   previewUrl: string | null;
   note: string | null;
   title: string | null;
+  error?: string | null;
   categoryId: string | null;
   categoryName: string | null;
   shared: boolean;
@@ -262,6 +263,11 @@ export default function ReelsPage() {
                   {reel.categoryName ? <span>{reel.categoryName}</span> : null}
                 </div>
                 {reel.shared ? <span className="pill accent" style={{ alignSelf: "flex-start" }}>Shared</span> : null}
+                {reel.status === "failed" ? (
+                  <p className="small" style={{ color: "var(--bad, #c0392b)", margin: 0 }}>
+                    {reel.error || "This reel could not be finished."}
+                  </p>
+                ) : null}
               </div>
             </article>
           );
