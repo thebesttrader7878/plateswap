@@ -34,6 +34,7 @@ export function PublicHeader() {
       <div className="public-top-inner">
         <Logo />
         <nav className="public-nav">
+          <Link className="btn ghost sm nav-pricing" href="/#pricing">Pricing</Link>
           <Link className="btn ghost sm nav-community" href="/community">Community</Link>
           <Link className="btn ghost sm" href="/login">Sign in</Link>
           <Link className="btn sm" href="/signup">Start free</Link>

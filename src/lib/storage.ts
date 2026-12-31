@@ -1,4 +1,5 @@
-import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile, stat, unlink, writeFile } from "node:fs/promises";
+import { createReadStream } from "node:fs";
 import path from "node:path";
 import { GetObjectCommand, PutObjectCommand, DeleteObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
@@ -46,6 +47,28 @@ export async function putObject(key: string, bytes: Buffer, contentType: string)
       ContentType: contentType,
     }),
   );
+}
+
+/** Stores a file from disk without loading it into memory. */
+export async function putObjectFromFile(key: string, filePath: string, contentType: string): Promise<number> {
+  const size = (await stat(filePath)).size;
+  if (!s3Configured()) {
+    const file = localPath(key);
+    await mkdir(path.dirname(file), { recursive: true });
+    await copyFile(filePath, file);
+    await writeFile(file + ".type", contentType);
+    return size;
+  }
+  await client().send(
+    new PutObjectCommand({
+      Bucket: process.env.S3_BUCKET!.trim(),
+      Key: key,
+      Body: createReadStream(filePath),
+      ContentLength: size,
+      ContentType: contentType,
+    }),
+  );
+  return size;
 }
 
 export async function getObject(key: string): Promise<{ bytes: Buffer; contentType: string } | null> {

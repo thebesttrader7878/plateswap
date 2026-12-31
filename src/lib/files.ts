@@ -1,6 +1,6 @@
 import { sql } from "./db";
 import { newId, storageKey } from "./ids";
-import { deleteObject, getObject, putObject } from "./storage";
+import { deleteObject, getObject, putObject, putObjectFromFile } from "./storage";
 
 export type StoredFile = {
   id: string;
@@ -26,6 +26,23 @@ export async function saveFile(input: {
     `insert into files (id, user_id, storage_key, kind, content_type, byte_size, duration_seconds)
      values ($1, $2, $3, $4, $5, $6, $7)`,
     [id, input.userId, key, input.kind, input.contentType, input.bytes.length, input.durationSeconds ?? null],
+  );
+  return { id, durationSeconds: input.durationSeconds ?? null };
+}
+
+export async function saveFileFromPath(input: {
+  userId: string;
+  kind: string;
+  contentType: string;
+  filePath: string;
+  durationSeconds?: number | null;
+}): Promise<{ id: string; durationSeconds: number | null }> {
+  const id = newId();
+  const key = storageKey(input.userId, id);
+  const size = await putObjectFromFile(key, input.filePath, input.contentType);
+  await sql(
+    "insert into files (id, user_id, storage_key, kind, content_type, byte_size, duration_seconds) values ($1, $2, $3, $4, $5, $6, $7)",
+    [id, input.userId, key, input.kind, input.contentType, size, input.durationSeconds ?? null],
   );
   return { id, durationSeconds: input.durationSeconds ?? null };
 }

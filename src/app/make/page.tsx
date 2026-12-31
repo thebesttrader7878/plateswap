@@ -41,21 +41,58 @@ const MAX_IMAGE_MB = 12;
 const VIDEO_TYPES = ["video/mp4", "video/quicktime", "video/webm"];
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
-function readVideoMeta(file: File): Promise<{ duration: number; width: number; height: number }> {
+function readVideoMeta(file: File, timeoutMs = 8000): Promise<{ duration: number; width: number; height: number }> {
+  // iOS Safari sometimes never fires loadedmetadata or error for HEVC .mov files,
+  // so give up after a few seconds and let the server read the length instead.
   return new Promise((resolve) => {
     const url = URL.createObjectURL(file);
     const video = document.createElement("video");
+    let done = false;
+    const finish = (value: { duration: number; width: number; height: number }) => {
+      if (done) return;
+      done = true;
+      window.clearTimeout(timer);
+      video.removeAttribute("src");
+      video.load();
+      URL.revokeObjectURL(url);
+      resolve(value);
+    };
+    const timer = window.setTimeout(() => finish({ duration: NaN, width: 0, height: 0 }), timeoutMs);
     video.preload = "metadata";
     video.muted = true;
-    video.onloadedmetadata = () => {
-      resolve({ duration: video.duration, width: video.videoWidth, height: video.videoHeight });
-      URL.revokeObjectURL(url);
-    };
-    video.onerror = () => {
-      resolve({ duration: NaN, width: 0, height: 0 });
-      URL.revokeObjectURL(url);
-    };
+    video.playsInline = true;
+    video.onloadedmetadata = () => finish({ duration: video.duration, width: video.videoWidth, height: video.videoHeight });
+    video.onerror = () => finish({ duration: NaN, width: 0, height: 0 });
     video.src = url;
+  });
+}
+
+type UploadResult = { ok: true; id: string; durationSeconds?: number } | { ok: false; error: string };
+
+function postUpload(form: FormData, onProgress: (pct: number) => void, timeoutMs: number): Promise<UploadResult> {
+  return new Promise((resolve) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", "/api/uploads");
+    xhr.timeout = timeoutMs;
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable) onProgress(Math.round((event.loaded / event.total) * 100));
+    };
+    xhr.upload.onload = () => onProgress(100);
+    xhr.onload = () => {
+      let data: { id?: string; durationSeconds?: number; error?: string } = {};
+      try {
+        data = JSON.parse(xhr.responseText);
+      } catch {
+        data = {};
+      }
+      if (xhr.status >= 200 && xhr.status < 300 && data.id) resolve({ ok: true, id: data.id, durationSeconds: data.durationSeconds });
+      else if (xhr.status === 401) resolve({ ok: false, error: "Please sign in again, then retry the upload." });
+      else resolve({ ok: false, error: data.error || "Could not upload that file. Tap Retry to try again." });
+    };
+    xhr.ontimeout = () => resolve({ ok: false, error: "The upload took too long and was stopped. Check your connection and tap Retry." });
+    xhr.onerror = () => resolve({ ok: false, error: "The upload failed. Check your connection and tap Retry." });
+    xhr.onabort = () => resolve({ ok: false, error: "The upload was cancelled. Tap Retry to try again." });
+    xhr.send(form);
   });
 }
 
@@ -94,6 +131,9 @@ function MakeFlow() {
   const [slotError, setSlotError] = useState<Record<Slot, string>>({ video: "", dish: "", background: "" });
   const [slotWarn, setSlotWarn] = useState<Record<Slot, string>>({ video: "", dish: "", background: "" });
   const [uploading, setUploading] = useState<Slot | null>(null);
+  const [uploadPct, setUploadPct] = useState(0);
+  const [uploadPhase, setUploadPhase] = useState<"reading" | "uploading" | "processing">("uploading");
+  const [retryFiles, setRetryFiles] = useState<Record<Slot, File | null>>({ video: null, dish: null, background: null });
   const [note, setNote] = useState("");
   const [templateTitle, setTemplateTitle] = useState("");
   const [error, setError] = useState("");
@@ -208,6 +248,7 @@ function MakeFlow() {
   async function upload(slot: Slot, file: File) {
     setSlotError((c) => ({ ...c, [slot]: "" }));
     setSlotWarn((c) => ({ ...c, [slot]: "" }));
+    setRetryFiles((c) => ({ ...c, [slot]: null }));
     const isVideo = slot === "video";
     const sizeMb = file.size / (1024 * 1024);
     const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
@@ -222,7 +263,10 @@ function MakeFlow() {
         setSlotError((c) => ({ ...c, video: `That clip is ${sizeMb.toFixed(0)} MB. The limit is ${MAX_VIDEO_MB} MB. Try a shorter clip or export it at a lower quality.` }));
         return;
       }
+      setUploading("video");
+      setUploadPhase("reading");
       const meta = await readVideoMeta(file);
+      setUploading(null);
       if (Number.isFinite(meta.duration) && meta.duration < 3.95) {
         setSlotError((c) => ({ ...c, video: `That clip is ${meta.duration.toFixed(1)} seconds. Clips need to be at least 4 seconds.` }));
         return;
@@ -262,29 +306,36 @@ function MakeFlow() {
 
   async function send(slot: Slot, file: File, meta: { duration?: number; width?: number; height?: number }) {
     setUploading(slot);
+    setUploadPct(0);
+    setUploadPhase("uploading");
+    setRetryFiles((c) => ({ ...c, [slot]: null }));
     const form = new FormData();
     form.set("kind", slot);
     form.set("file", file);
-    try {
-      const response = await fetch("/api/uploads", { method: "POST", body: form });
-      const data = (await response.json().catch(() => ({}))) as { id?: string; durationSeconds?: number; error?: string };
-      if (!response.ok || !data.id) {
-        setSlotError((c) => ({ ...c, [slot]: data.error || "Could not upload that file. Try again." }));
-        return;
-      }
-      setSlot(slot, {
-        id: data.id,
-        url: URL.createObjectURL(file),
-        name: file.name,
-        duration: slot === "video" ? (data.durationSeconds ?? null) : null,
-        width: meta.width,
-        height: meta.height,
-      });
-    } catch {
-      setSlotError((c) => ({ ...c, [slot]: "Could not upload that file. Check your connection and try again." }));
-    } finally {
-      setUploading(null);
+    // Allow slow phone connections, but never wait forever: 3 minutes plus time per MB.
+    const timeoutMs = 180000 + Math.ceil(file.size / (1024 * 1024)) * 5000;
+    const result = await postUpload(
+      form,
+      (pct) => {
+        setUploadPct(pct);
+        if (pct >= 100) setUploadPhase("processing");
+      },
+      timeoutMs,
+    );
+    setUploading(null);
+    if (!result.ok) {
+      setSlotError((c) => ({ ...c, [slot]: result.error }));
+      setRetryFiles((c) => ({ ...c, [slot]: file }));
+      return;
     }
+    setSlot(slot, {
+      id: result.id,
+      url: URL.createObjectURL(file),
+      name: file.name,
+      duration: slot === "video" ? (result.durationSeconds ?? null) : null,
+      width: meta.width,
+      height: meta.height,
+    });
   }
 
   function remove(slot: Slot) {
@@ -359,8 +410,21 @@ function MakeFlow() {
         <span className="drop-icon">
           {loading ? <Loader2 size={24} className="spin" /> : isVideo ? <Film size={24} /> : <Upload size={24} />}
         </span>
-        <strong>{loading ? "Uploading..." : label}</strong>
-        <span className="muted small">{disabled ? "Check the box above first" : hint}</span>
+        <strong>
+          {loading
+            ? uploadPhase === "reading"
+              ? "Reading your clip..."
+              : uploadPhase === "processing"
+                ? "Preparing your clip..."
+                : "Uploading... " + uploadPct + "%"
+            : label}
+        </strong>
+        {loading && uploadPhase !== "reading" ? (
+          <span className="upload-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={uploadPct}>
+            <span className={uploadPhase === "processing" ? "upload-bar-fill indeterminate" : "upload-bar-fill"} style={{ width: uploadPct + "%" }} />
+          </span>
+        ) : null}
+        <span className="muted small">{loading ? "Keep this page open" : disabled ? "Check the box above first" : hint}</span>
         {fileInput(slot, accept, disabled || loading)}
       </label>
     );
@@ -451,7 +515,16 @@ function MakeFlow() {
           </label>
 
           {video ? previewCard("video") : dropZone("video", "Choose reference clip", `MP4, MOV, or WebM · ${MIN_CLIP_SECONDS} to ${planClipLimit} seconds on your plan · up to 40 MB`, !rights)}
-          {slotError.video ? <p className="msg error">{slotError.video}</p> : null}
+          {slotError.video ? (
+            <p className="msg error">
+              {slotError.video}
+              {retryFiles.video && !uploading ? (
+                <button type="button" className="btn small retry-btn" onClick={() => void upload("video", retryFiles.video!)}>
+                  Retry
+                </button>
+              ) : null}
+            </p>
+          ) : null}
           {lengthUpsell ? <p className="msg warn length-upsell">{lengthUpsell} <Link href="/plan">See Pro</Link></p> : null}
 
           <div className="guide">
@@ -501,7 +574,16 @@ function MakeFlow() {
 
 
           {dish ? previewCard("dish") : dropZone("dish", "Choose dish photo", "JPG, PNG, or WebP · up to 12 MB")}
-          {slotError.dish ? <p className="msg error">{slotError.dish}</p> : null}
+          {slotError.dish ? (
+            <p className="msg error">
+              {slotError.dish}
+              {retryFiles.dish && !uploading ? (
+                <button type="button" className="btn small retry-btn" onClick={() => void upload("dish", retryFiles.dish!)}>
+                  Retry
+                </button>
+              ) : null}
+            </p>
+          ) : null}
 
           <div className="guide">
             <p className="guide-title">What a good dish photo looks like</p>
@@ -545,7 +627,16 @@ function MakeFlow() {
 
 
           {background ? previewCard("background") : dropZone("background", "Choose background photo", "JPG, PNG, or WebP · up to 12 MB")}
-          {slotError.background ? <p className="msg error">{slotError.background}</p> : null}
+          {slotError.background ? (
+            <p className="msg error">
+              {slotError.background}
+              {retryFiles.background && !uploading ? (
+                <button type="button" className="btn small retry-btn" onClick={() => void upload("background", retryFiles.background!)}>
+                  Retry
+                </button>
+              ) : null}
+            </p>
+          ) : null}
 
           <div className="guide">
             <p className="guide-title">What a good place photo looks like</p>
@@ -608,7 +699,7 @@ function MakeFlow() {
               </div>
               <div>
                 <span className="pill">Example result</span>
-                <p className="small t2" style={{ marginTop: 6 }}>Made with PlateSwap from a photo of this sausage pizza, a real example from the owner&apos;s own restaurant. Your result uses your own clip, dish, and place.</p>
+                <p className="small t2" style={{ marginTop: 6 }}>Real reel made with PlateSwap, from a photo of this sausage pizza. Your result uses your own clip, dish, and place.</p>
               </div>
             </div>
           </div>

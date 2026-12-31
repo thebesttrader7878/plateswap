@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { HOOK_EXAMPLES, HookPhoto, HookVideo } from "@/components/HookVideo";
 
-/** Swipeable before/after pairs of Seven's real examples, with an iOS-style segmented control. */
+/** Swipeable before/after pairs of real examples, with an iOS-style segmented control. */
 export function HookCarousel() {
   const [index, setIndex] = useState(0);
   const track = useRef<HTMLDivElement>(null);
@@ -24,7 +24,7 @@ export function HookCarousel() {
           </button>
         ))}
       </div>
-      <p className="ba-credit">Made with PlateSwap. Real examples from the owner&apos;s own restaurant.</p>
+      <p className="ba-credit">Real reels made with PlateSwap</p>
       <div
         className="ba-track"
         ref={track}

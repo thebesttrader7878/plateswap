@@ -2,6 +2,8 @@ import Link from "next/link";
 import { PublicHeader } from "@/components/AppHeader";
 import { LandingRedirect } from "@/components/LandingRedirect";
 import { HookCarousel } from "@/components/HookCarousel";
+import { LandingPricing } from "@/components/LandingPricing";
+import { LandingFeed } from "@/components/LandingFeed";
 
 export default function HomePage() {
   return (
@@ -56,6 +58,10 @@ export default function HomePage() {
             </li>
           </ol>
         </section>
+
+        <LandingFeed />
+
+        <LandingPricing />
 
         <section className="lp-section">
           <h2>Borrow a style from the community</h2>

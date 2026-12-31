@@ -696,3 +696,38 @@ h2 { font-weight: 650; }
 .paywall-note { text-align: center; margin: 0; }
 .inquiry-form { display: grid; gap: 10px; }
 .inquiry-form textarea.input { resize: vertical; padding: 10px 12px; }
+
+
+/* Upload progress */
+.upload-bar { display: block; width: min(220px, 70%); height: 6px; border-radius: 999px; background: #e5e5ea; overflow: hidden; }
+.upload-bar-fill { display: block; height: 100%; border-radius: 999px; background: var(--accent); transition: width 0.2s ease-out; }
+.upload-bar-fill.indeterminate { width: 40% !important; animation: upload-slide 1.2s ease-in-out infinite; }
+@keyframes upload-slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }
+.retry-btn { margin-left: 10px; }
+
+
+/* Landing pricing + community feed */
+html { scroll-behavior: smooth; }
+#pricing { scroll-margin-top: 72px; }
+.lp-sub { max-width: 520px; margin: -4px 0 18px; }
+.lp-price-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; align-items: stretch; }
+.lp-price-card { position: relative; background: #fff; border-radius: 20px; padding: 22px 18px 18px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 10px; }
+.lp-price-card.popular { box-shadow: 0 0 0 2px var(--accent), var(--shadow); }
+.lp-price-card h3 { margin: 0; font-size: 17px; font-weight: 600; }
+.lp-popular { position: absolute; top: -11px; left: 18px; background: var(--accent); color: #fff; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; }
+.lp-price { margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -0.02em; }
+.lp-price small { font-size: 15px; font-weight: 500; color: var(--text-2); margin-left: 2px; }
+.lp-price-card ul { list-style: none; margin: 0 0 6px; padding: 0; display: grid; gap: 6px; font-size: 14px; color: var(--text-2); flex: 1; }
+.lp-price-card li { display: flex; align-items: center; gap: 6px; }
+.lp-price-card li svg { color: var(--accent); flex: none; }
+.lp-price-card .btn { width: 100%; }
+.lp-inquiry { margin-top: 16px; max-width: 520px; }
+.lp-feed-row { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 0 8px; -webkit-overflow-scrolling: touch; }
+.lp-feed-card { flex: 0 0 132px; scroll-snap-align: start; display: grid; gap: 6px; color: inherit; text-decoration: none; font-size: 13px; }
+.lp-feed-card video { width: 100%; aspect-ratio: 9 / 16; object-fit: cover; border-radius: 16px; background: #000; display: block; }
+.lp-feed-card span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 900px) {
+  .lp-price-row { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; padding: 14px 16px 12px; margin: 0 -16px; -webkit-overflow-scrolling: touch; }
+  .lp-price-card { flex: 0 0 72%; max-width: 300px; scroll-snap-align: center; }
+}
+@media (max-width: 420px) { .public-nav .nav-pricing { padding-left: 8px; padding-right: 8px; } }
