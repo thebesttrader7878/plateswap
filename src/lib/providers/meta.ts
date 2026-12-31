@@ -77,6 +77,9 @@ export function userFacingReason(input: { status?: number; code?: string; messag
   if (status === 402 || /billing|payment|credit|balance|quota|insufficient/.test(code + " " + message)) {
     return "The video service says the account needs billing or credits." + tail;
   }
+  if (status === 404 || code === "model_not_found" || /model/.test(message)) {
+    return "The Meta account for this API key does not have access to the Muse Video model." + tail;
+  }
   if (status === 403 || code === "user_blocked" || /permission|not allowed|access/.test(message)) {
     return "The video service refused this request for this account." + tail;
   }
@@ -94,9 +97,6 @@ export function userFacingReason(input: { status?: number; code?: string; messag
   }
   if (/download|robots|url/.test(message)) {
     return "The video service could not read the uploaded clip or photos." + tail;
-  }
-  if (status === 404 || /model/.test(message)) {
-    return "The video service could not find the video model for this account." + tail;
   }
   if (status === 429 || code === "service_overloaded" || /rate limit|overloaded|busy/.test(message)) {
     return "The video service was busy. Please try again in a few minutes." + tail;
