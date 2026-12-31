@@ -14,7 +14,7 @@ async function emailAdmin(inquiry: { name: string; business: string; email: stri
   const key = process.env.RESEND_API_KEY?.trim();
   const to = adminEmail();
   if (!key || !to) return false;
-  const from = process.env.RESEND_FROM_EMAIL?.trim() || "PlateSwap <onboarding@resend.dev>";
+  const from = process.env.RESEND_FROM_EMAIL?.trim() || "MenuReel AI <onboarding@resend.dev>";
   try {
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -23,7 +23,7 @@ async function emailAdmin(inquiry: { name: string; business: string; email: stri
         from,
         to: [to],
         reply_to: inquiry.email,
-        subject: `PlateSwap Business inquiry from ${inquiry.business}`,
+        subject: `MenuReel AI Business inquiry from ${inquiry.business}`,
         text: [
           `Name: ${inquiry.name}`,
           `Business: ${inquiry.business}`,

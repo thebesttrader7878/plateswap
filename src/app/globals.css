@@ -24,9 +24,9 @@
   --text: #f6f1ec;
   --text-2: #c9c0b8;
   --muted: #948a82;
-  --accent: #e8542e;
+  --accent: #f05a32;
   --accent-press: #cf4522;
-  --accent-soft: rgba(232, 84, 46, 0.14);
+  --accent-soft: rgba(240, 90, 50, 0.14);
   --saffron: #f0a830;
   --good: #5cc28a;
   --good-soft: rgba(92, 194, 138, 0.14);
@@ -160,7 +160,7 @@ p { margin: 0; }
   transition: background 0.12s ease, transform 0.08s ease;
   width: 100%;
 }
-.btn:hover { background: #f05e37; }
+.btn:hover { background: #e04e28; }
 .btn:active { background: var(--accent-press); transform: scale(0.985); }
 .btn:disabled { background: var(--surface-2); color: var(--muted); cursor: not-allowed; transform: none; }
 .btn.secondary { background: var(--surface-2); color: var(--text); border-color: var(--line-strong); }
@@ -205,7 +205,7 @@ select option { background: var(--surface); }
 .msg.warn { color: #f6c978; background: rgba(240, 168, 48, 0.1); border: 1px solid rgba(240, 168, 48, 0.3); }
 
 .pill { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px; border-radius: 999px; font-size: 12px; font-weight: 650; background: var(--surface-2); color: var(--text-2); border: 1px solid var(--line); white-space: nowrap; }
-.pill.accent { background: var(--accent-soft); color: #ff9a7d; border-color: rgba(232, 84, 46, 0.35); }
+.pill.accent { background: var(--accent-soft); color: #ff9a7d; border-color: rgba(240, 90, 50, 0.35); }
 .pill.good { background: var(--good-soft); color: var(--good); border-color: rgba(92, 194, 138, 0.35); }
 .pill.warn { background: rgba(240, 168, 48, 0.12); color: var(--saffron); border-color: rgba(240, 168, 48, 0.35); }
 .pill.bad { background: var(--bad-soft); color: var(--bad); border-color: rgba(240, 113, 106, 0.35); }
@@ -731,3 +731,10 @@ html { scroll-behavior: smooth; }
   .lp-price-card { flex: 0 0 72%; max-width: 300px; scroll-snap-align: center; }
 }
 @media (max-width: 420px) { .public-nav .nav-pricing { padding-left: 8px; padding-right: 8px; } }
+
+/* Rebrand: longer name fits the mobile header */
+@media (max-width: 420px) {
+  .public-top-inner { padding: 0 12px; }
+  .public-nav { gap: 0; }
+  .public-nav .btn.sm { padding-left: 9px; padding-right: 9px; }
+}

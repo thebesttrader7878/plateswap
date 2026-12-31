@@ -24,7 +24,7 @@ export function HookCarousel() {
           </button>
         ))}
       </div>
-      <p className="ba-credit">Real reels made with PlateSwap</p>
+      <p className="ba-credit">Real reels made with MenuReel AI</p>
       <div
         className="ba-track"
         ref={track}

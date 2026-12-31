@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 const CARDS = [
   {
     title: "Upload your dish. Get a reel.",
-    text: "PlateSwap takes a reel style you like, your dish, and your place, and sends back a vertical video ready to post.",
+    text: "MenuReel AI takes a reel style you like, your dish, and your place, and sends back a vertical video ready to post.",
   },
   {
     title: "Three files, that's it",
@@ -47,7 +47,7 @@ export function Onboarding() {
   const last = index === CARDS.length - 1;
 
   return (
-    <div className="onboard" role="dialog" aria-modal="true" aria-label="Welcome to PlateSwap">
+    <div className="onboard" role="dialog" aria-modal="true" aria-label="Welcome to MenuReel AI">
       <div className="onboard-top">
         <button className="btn ghost auto" onClick={() => void finish()}>Skip</button>
       </div>

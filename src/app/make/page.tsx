@@ -699,7 +699,7 @@ function MakeFlow() {
               </div>
               <div>
                 <span className="pill">Example result</span>
-                <p className="small t2" style={{ marginTop: 6 }}>Real reel made with PlateSwap, from a photo of this sausage pizza. Your result uses your own clip, dish, and place.</p>
+                <p className="small t2" style={{ marginTop: 6 }}>Real reel made with MenuReel AI, from a photo of this sausage pizza. Your result uses your own clip, dish, and place.</p>
               </div>
             </div>
           </div>
@@ -758,7 +758,7 @@ function MakeFlow() {
       </Sheet>
 
       <Sheet open={guideOpen} title="How to get the best reel" onClose={() => setGuideOpen(false)}>
-        <p className="t2 small">PlateSwap takes three files. Each one controls a different part of the result.</p>
+        <p className="t2 small">MenuReel AI takes three files. Each one controls a different part of the result.</p>
         <div className="list" style={{ marginTop: 12 }}>
           <div className="list-row">
             <Film size={20} />

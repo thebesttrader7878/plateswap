@@ -26,7 +26,7 @@ export async function optionalUser(request: Request): Promise<User | null> {
 
 export function authorName(displayName: string | null | undefined): string {
   const name = (displayName ?? "").trim();
-  return name || "PlateSwap creator";
+  return name || "MenuReel AI creator";
 }
 
 export function splitTags(tags: string | null | undefined): string[] {

@@ -108,7 +108,7 @@ export default function ReelPage() {
     }
     if (navigator.share) {
       try {
-        await navigator.share({ title: "My PlateSwap reel", url });
+        await navigator.share({ title: "My MenuReel AI reel", url });
         return;
       } catch {
         // fall through to copy

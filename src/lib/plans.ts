@@ -10,7 +10,7 @@ export type PaidPlan = {
   defaultPriceId: string;
 };
 
-/** Monthly subscriptions. Default price IDs are the PlateSwap test-mode prices. */
+/** Monthly subscriptions. Default price IDs are the MenuReel AI test-mode prices. */
 export const PAID_PLANS: PaidPlan[] = [
   { id: "starter", name: "Starter", priceUsd: 19, reels: 10, priceEnv: "STRIPE_PRICE_STARTER", defaultPriceId: "price_1UsUE9PMxqh9Z7aXrQsPrJ79" },
   { id: "pro", name: "Pro", priceUsd: 39, reels: 25, popular: true, priceEnv: "STRIPE_PRICE_PRO", defaultPriceId: "price_1UsUEBPMxqh9Z7aXFRJFtz4L" },

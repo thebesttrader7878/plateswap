@@ -1,6 +1,6 @@
 {
-  "name": "PlateSwap",
-  "short_name": "PlateSwap",
+  "name": "MenuReel AI",
+  "short_name": "MenuReel AI",
   "description": "Upload your dish. Get a reel.",
   "start_url": "/make",
   "scope": "/",

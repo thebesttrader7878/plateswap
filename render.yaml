@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: plateswap
+    name: menureel-ai
     runtime: node
     plan: free
     buildCommand: npm ci && npm run build

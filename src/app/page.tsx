@@ -15,7 +15,7 @@ export default function HomePage() {
           <div>
             <h1>Upload your dish. Get a reel.</h1>
             <p className="lead">
-              Give PlateSwap a reel style you like, a photo of your dish, and a photo of your restaurant. It sends back a vertical 9:16 video ready to post.
+              Give MenuReel AI a reel style you like, a photo of your dish, and a photo of your restaurant. It sends back a vertical 9:16 video ready to post.
             </p>
             <div className="lp-cta">
               <Link className="btn lg" href="/signup">Start free</Link>
@@ -72,7 +72,7 @@ export default function HomePage() {
         </section>
 
         <footer className="lp-foot">
-          <span>PlateSwap</span>
+          <span>MenuReel AI</span>
           <span>Not available for businesses in Illinois or Texas.</span>
         </footer>
       </main>

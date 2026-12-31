@@ -1,6 +1,6 @@
-# PlateSwap
+# MenuReel AI
 
-PlateSwap turns a restaurant's dish photo into a vertical reel. An owner uploads a reference clip, a dish photo, and a background photo, then downloads a 9:16 MP4.
+MenuReel AI turns a restaurant's dish photo into a vertical reel. An owner uploads a reference clip, a dish photo, and a background photo, then downloads a 9:16 MP4.
 
 ## Testing setup: data resets
 
@@ -48,7 +48,7 @@ Open `http://127.0.0.1:3000`.
 
 1. Push this repository to GitHub, GitLab, or Bitbucket. Render Blueprints sync from those hosts.
 2. In the Render Dashboard, choose **New > Blueprint**.
-3. Connect the repository and apply `render.yaml`. It creates one free web service named `plateswap`.
+3. Connect the repository and apply `render.yaml`. It creates one free web service named `menureel-ai`.
 4. When Render asks for `META_MUSE_API_KEY`, leave it empty to test in demo mode. Add the key later when you want real reels.
 5. When Render asks for `ADMIN_EMAIL`, enter the owner login email, or leave it empty until you need the admin page.
 6. Wait for the deploy, then open the `onrender.com` URL. No Postgres database and no object-storage bucket are required for this test deploy.
